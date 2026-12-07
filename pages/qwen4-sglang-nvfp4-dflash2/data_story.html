@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How a City of 2 Million Moves in a Day</title>
+<style>
+  :root{
+    --bg:#0b1120; --panel:#121b30; --panel2:#0e1728; --ink:#e9eef8;
+    --muted:#94a3bd; --line:#26344f;
+    --amber:#ffd166; --cyan:#67e8f9; --red:#ff5d5d; --blue:#4da3ff;
+    --green:#43d9a3; --orange:#ffb454; --purple:#c792ea;
+    --ease:cubic-bezier(.22,.9,.3,1);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6; overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:rgba(255,209,102,.3)}
+
+  /* ---------- progress indicator ---------- */
+  #progress{
+    position:fixed; top:0; left:0; right:0; height:4px; z-index:100;
+    background:rgba(255,255,255,.08);
+  }
+  #progress::after{
+    content:""; display:block; height:100%; width:100%;
+    background:linear-gradient(90deg,var(--cyan),var(--amber));
+    transform-origin:0 50%; transform:scaleX(0);
+    transition:transform .1s linear;
+  }
+  #chapternav{
+    position:fixed; right:22px; top:50%; transform:translateY(-50%);
+    z-index:90; display:flex; flex-direction:column; gap:14px;
+  }
+  #chapternav a{
+    width:10px; height:10px; border-radius:50%;
+    background:rgba(255,255,255,.22); display:block;
+    transition:background .3s, transform .3s;
+    border:none; cursor:pointer;
+  }
+  #chapternav a.active{background:var(--amber); transform:scale(1.45)}
+  @media (max-width:900px){ #chapternav{display:none} }
+
+  /* ---------- hero ---------- */
+  .hero{
+    min-height:100vh; min-height:100svh;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    text-align:center; padding:24px; position:relative;
+    background:
+      radial-gradient(1000px 500px at 70% -10%, rgba(77,163,255,.14), transparent 60%),
+      radial-gradient(800px 420px at 15% 110%, rgba(255,209,102,.10), transparent 60%);
+  }
+  .kicker{
+    font-size:.78rem; letter-spacing:.28em; text-transform:uppercase;
+    color:var(--cyan); margin-bottom:18px; font-weight:600;
+  }
+  h1{
+    font-size:clamp(2.2rem,6vw,4.4rem); line-height:1.08; font-weight:800;
+    letter-spacing:-.02em; max-width:16ch;
+  }
+  h1 em{
+    font-style:normal;
+    background:linear-gradient(92deg,var(--cyan),var(--amber));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .hero p.sub{
+    margin-top:22px; max-width:52ch; color:var(--muted); font-size:1.05rem;
+  }
+  .hero .stats{
+    display:flex; gap:34px; margin-top:38px; flex-wrap:wrap; justify-content:center;
+  }
+  .hero .stat b{display:block; font-size:1.7rem; color:var(--amber); font-weight:800}
+  .hero .stat span{font-size:.8rem; color:var(--muted); letter-spacing:.06em; text-transform:uppercase}
+  .cue{
+    position:absolute; bottom:26px; left:50%; transform:translateX(-50%);
+    color:var(--muted); font-size:.8rem; letter-spacing:.14em; text-transform:uppercase;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  .cue::after{
+    content:""; width:1px; height:34px;
+    background:linear-gradient(var(--muted),transparent);
+    animation:drip 1.8s var(--ease) infinite;
+  }
+  @keyframes drip{0%{transform:scaleY(0);transform-origin:top}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+  /* ---------- scrolly layout ---------- */
+  .scrolly{
+    display:grid; grid-template-columns:1.15fr .85fr;
+    gap:44px; max-width:1240px; margin:0 auto; padding:0 32px;
+    align-items:start;
+  }
+  .graphic{
+    position:sticky; top:0; height:100vh; height:100svh;
+    display:flex; flex-direction:column; justify-content:center; gap:10px;
+  }
+  .graphic .figtitle{
+    font-size:.75rem; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--muted); font-weight:600; padding-left:6px;
+  }
+  .graphic .figwrap{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); border-radius:16px;
+    padding:18px 14px 12px; box-shadow:0 24px 60px rgba(0,0,0,.35);
+  }
+  .graphic svg{display:block; width:100%; height:auto}
+  .steps{padding:12vh 0 16vh}
+  .step{
+    min-height:82vh; display:flex; flex-direction:column; justify-content:center;
+    opacity:.28; transition:opacity .5s var(--ease);
+  }
+  .step.active{opacity:1}
+  .step h3{
+    font-size:1.5rem; line-height:1.25; letter-spacing:-.01em; margin-bottom:14px;
+  }
+  .step .num{
+    display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.2em;
+    color:var(--cyan); text-transform:uppercase; margin-bottom:10px;
+  }
+  .step p{color:#c3cde0; font-size:1.02rem; max-width:46ch}
+  .step p + p{margin-top:12px}
+  .step .hl{color:var(--amber); font-weight:700}
+
+  /* ---------- section dividers ---------- */
+  .divider{
+    max-width:1240px; margin:0 auto; padding:14vh 32px 0;
+  }
+  .divider .rule{
+    height:1px; background:linear-gradient(90deg,transparent,var(--line),transparent);
+  }
+
+  /* ---------- chart primitives ---------- */
+  .grid-line{stroke:#1e2b47; stroke-width:1}
+  .axis-label{fill:var(--muted); font-size:13px; font-family:inherit}
+  .chart-line{fill:none; stroke-width:3; stroke-linejoin:round; stroke-linecap:round}
+  .reveal{transition:clip-path 1.6s var(--ease)}
+  .band{opacity:0; transition:opacity .5s var(--ease), transform .7s var(--ease); pointer-events:none}
+  .band.on{opacity:1}
+  .note{
+    fill:var(--ink); font-size:15px; font-weight:600; opacity:0;
+    transition:opacity .6s var(--ease); font-family:inherit;
+  }
+  .note.on{opacity:1}
+  .note-tspan-sub{fill:var(--muted); font-weight:400; font-size:13px}
+
+  /* mode bars */
+  .modebars{display:flex; flex-direction:column; gap:16px; padding:8px 8px 4px}
+  .mode-row{
+    display:grid; grid-template-columns:14px 84px 1fr 52px; align-items:center; gap:10px;
+    opacity:1; transition:opacity .5s var(--ease);
+  }
+  .mode-dot{width:12px; height:12px; border-radius:50%}
+  .mode-name{font-size:.9rem; color:#cdd6e8; font-weight:600}
+  .mode-track{height:22px; background:#0c1425; border-radius:6px; overflow:hidden; border:1px solid #1c2946}
+  .mode-fill{
+    height:100%; width:0; border-radius:5px;
+    transition:width 1.1s var(--ease);
+  }
+  .modebars.grown .mode-fill{width:var(--w)}
+  .mode-val{font-size:.88rem; color:var(--muted); font-variant-numeric:tabular-nums; text-align:right}
+  .modebars[data-dim] .mode-row{opacity:.25}
+  .modebars[data-dim="transit"] .mode-row[data-group="transit"],
+  .modebars[data-dim="active"] .mode-row[data-group="active"]{opacity:1}
+
+  /* map */
+  .map-line{
+    fill:none; stroke-width:8; stroke-linecap:round; stroke-linejoin:round;
+    stroke-dasharray:1; stroke-dashoffset:1;
+    transition:stroke-dashoffset 1.5s var(--ease), opacity .6s var(--ease);
+  }
+  #mapsvg.full .map-line{stroke-dashoffset:0}
+  #mapsvg.full .l-p{stroke-dashoffset:0}
+  #mapsvg.expand .l-g,#mapsvg.expand .l-o{stroke-dashoffset:0}
+  #mapsvg.full .l-g,#mapsvg.full .l-o{stroke-dashoffset:0}
+  .map-dots,.map-pulse{opacity:0; transition:opacity .8s var(--ease)}
+  #mapsvg.full .map-dots,#mapsvg.full .map-pulse{opacity:1}
+  .map-legend{
+    display:flex; flex-wrap:wrap; gap:8px 18px; padding:10px 8px 2px;
+    font-size:.78rem; color:var(--muted);
+  }
+  .map-legend span{display:inline-flex; align-items:center; gap:6px}
+  .map-legend i{width:16px; height:5px; border-radius:3px; display:inline-block}
+
+  /* histogram */
+  .hist{display:flex; align-items:flex-end; gap:10px; height:300px; padding:12px 10px 0}
+  .hist-col{flex:1; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; gap:8px}
+  .hist-bar{
+    width:100%; border-radius:6px 6px 3px 3px; height:0;
+    background:linear-gradient(180deg,#5aa7ff,#3b76d4);
+    transition:height 1s var(--ease), opacity .5s, filter .5s;
+  }
+  .hist.show .hist-bar{height:var(--h)}
+  .hist-col .hv{font-size:.8rem; color:var(--muted); opacity:0; transition:opacity .6s .5s}
+  .hist.show .hist-col .hv{opacity:1}
+  .hist-col .hl2{font-size:.74rem; color:var(--muted); text-align:center}
+  .hist[data-focus="tail"] .hist-col:not(:last-child) .hist-bar{opacity:.25}
+  .hist[data-focus="tail"] .hist-col:last-child .hist-bar{
+    background:linear-gradient(180deg,#ffb454,#e58f1f);
+  }
+  .hist[data-focus="median"] .hist-col:nth-child(n+4) .hist-bar{opacity:.25}
+  .hist[data-focus="median"] .hist-col:nth-child(-n+3) .hist-bar{
+    background:linear-gradient(180deg,#43d9a3,#25a87c);
+  }
+  .hist-note{
+    text-align:center; font-size:.85rem; color:var(--amber);
+    padding:10px 8px 2px; min-height:2.2em; font-weight:600;
+    transition:opacity .5s;
+  }
+
+  /* ---------- outro ---------- */
+  .outro{
+    max-width:1100px; margin:0 auto; padding:18vh 32px 12vh; text-align:center;
+  }
+  .outro h2{font-size:clamp(1.8rem,4vw,2.8rem); letter-spacing:-.02em; margin-bottom:14px}
+  .outro .big{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin:52px 0;
+  }
+  .outro .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); border-radius:16px; padding:30px 18px;
+  }
+  .outro .card b{font-size:clamp(1.7rem,3.4vw,2.6rem); color:var(--amber); font-weight:800; font-variant-numeric:tabular-nums}
+  .outro .card span{display:block; margin-top:6px; color:var(--muted); font-size:.85rem}
+  .outro p.close{color:#c3cde0; max-width:58ch; margin:0 auto; font-size:1.05rem}
+  footer{
+    border-top:1px solid var(--line); padding:26px 32px 40px;
+    color:var(--muted); font-size:.78rem; text-align:center; line-height:1.7;
+  }
+
+  /* ---------- mobile ---------- */
+  @media (max-width:900px){
+    .scrolly{grid-template-columns:1fr; gap:0; padding:0 16px}
+    .graphic{height:52vh; z-index:5; padding-top:8px}
+    .graphic .figwrap{padding:12px 10px 8px; border-radius:12px}
+    .graphic .figtitle{font-size:.65rem}
+    .steps{padding:4vh 0 10vh}
+    .step{
+      min-height:64vh; justify-content:flex-end;
+      background:linear-gradient(180deg,rgba(11,17,32,0),rgba(11,17,32,.92) 22%);
+      padding:22px 14px; border-radius:14px; margin-bottom:8px;
+    }
+    .step h3{font-size:1.25rem}
+    .step p{font-size:.96rem}
+    .divider{padding:10vh 16px 0}
+    .outro .big{grid-template-columns:1fr; gap:14px}
+    .hist{height:200px}
+    .mode-row{grid-template-columns:12px 66px 1fr 44px; gap:8px}
+    .mode-name{font-size:.8rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important; transition-duration:.01ms!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<div id="progress" aria-hidden="true"></div>
+<nav id="chapternav" aria-label="Chapters"></nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top" data-chapter="Top">
+  <div class="kicker">A data story · the city of Meridian</div>
+  <h1>How a city of <em>2&nbsp;million</em> moves in a day</h1>
+  <p class="sub">Every morning, millions of people pour onto streets, platforms and bike lanes.
+     Scroll to follow one full day of transit — from the first pre-dawn train to the last late-night bus.</p>
+  <div class="stats">
+    <div class="stat"><b>2.0M</b><span>residents</span></div>
+    <div class="stat"><b>4.97M</b><span>rides / day</span></div>
+    <div class="stat"><b>24h</b><span>of motion</span></div>
+  </div>
+  <div class="cue">Scroll</div>
+</header>
+
+<!-- ================= 1 · THE PULSE ================= -->
+<div class="divider"><div class="rule"></div></div>
+<section class="scrolly" id="sec-pulse" data-chapter="The Pulse">
+  <div class="graphic">
+    <div class="figtitle">Hourly ridership · a typical weekday</div>
+    <div class="figwrap"><div id="chart-pulse"></div></div>
+  </div>
+  <div class="steps">
+    <div class="step" data-chart="pulse" data-state="wake">
+      <span class="num">01 · The Pulse</span>
+      <h3>One day of a city, drawn as a single line</h3>
+      <p>Plot every ride taken in Meridian against the hour of the day, and the city reveals its heartbeat.
+         The curve is not random — it is <span class="hl">2 million people keeping appointments with each other</span>.</p>
+    </div>
+    <div class="step" data-chart="pulse" data-state="am">
+      <span class="num">01 · The Pulse</span>
+      <h3>06:00 — the morning surge</h3>
+      <p>Between 6 and 9 a.m. the system carries <span class="hl">more than 900,000 people</span>, cresting at
+         460,000 rides in the 8 a.m. hour alone. A train arrives roughly every 90 seconds at peak.</p>
+    </div>
+    <div class="step" data-chart="pulse" data-state="pm">
+      <span class="num">01 · The Pulse</span>
+      <h3>16:00 — the way home is longer</h3>
+      <p>The evening rush is even bigger: <span class="hl">470,000 rides at 6 p.m.</span> People leave work later
+         than they arrived, stretched across three busy hours as dinners, gyms and errands fold into the flow.</p>
+    </div>
+    <div class="step" data-chart="pulse" data-state="night">
+      <span class="num">01 · The Pulse</span>
+      <h3>01:00 — the quiet hours</h3>
+      <p>After midnight the city barely moves. Between 1 and 5 a.m. the entire city manages
+         <span class="hl">fewer rides than the morning rush delivers in four minutes</span>. Night buses tick along at a tenth of peak frequency.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2 · MODES ================= -->
+<div class="divider"><div class="rule"></div></div>
+<section class="scrolly" id="sec-modes" data-chapter="Modes">
+  <div class="graphic">
+    <div class="figtitle">Share of trips by mode · weekday</div>
+    <div class="figwrap"><div class="modebars" id="modebars">
+      <div class="mode-row" data-group="transit"><span class="mode-dot" style="background:var(--red)"></span><span class="mode-name">Metro</span><div class="mode-track"><div class="mode-fill" style="--w:34%;background:var(--red)"></div></div><span class="mode-val">34%</span></div>
+      <div class="mode-row" data-group="transit"><span class="mode-dot" style="background:var(--blue)"></span><span class="mode-name">Bus</span><div class="mode-track"><div class="mode-fill" style="--w:26%;background:var(--blue)"></div></div><span class="mode-val">26%</span></div>
+      <div class="mode-row" data-group="car"><span class="mode-dot" style="background:var(--purple)"></span><span class="mode-name">Car &amp; hire</span><div class="mode-track"><div class="mode-fill" style="--w:12%;background:var(--purple)"></div></div><span class="mode-val">12%</span></div>
+      <div class="mode-row" data-group="active"><span class="mode-dot" style="background:var(--green)"></span><span class="mode-name">Walk</span><div class="mode-track"><div class="mode-fill" style="--w:17%;background:var(--green)"></div></div><span class="mode-val">17%</span></div>
+      <div class="mode-row" data-group="active"><span class="mode-dot" style="background:var(--orange)"></span><span class="mode-name">Cycle</span><div class="mode-track"><div class="mode-fill" style="--w:11%;background:var(--orange)"></div></div><span class="mode-val">11%</span></div>
+    </div></div>
+  </div>
+  <div class="steps">
+    <div class="step" data-chart="modes" data-state="intro">
+      <span class="num">02 · How We Move</span>
+      <h3>Only six trips in ten start with an engine</h3>
+      <p>Meridian is not a car city. On a weekday, <span class="hl">60% of all trips</span> happen on public
+         transport — the metro alone carries more people than every bus, bike and taxi combined… almost.</p>
+    </div>
+    <div class="step" data-chart="modes" data-state="transit">
+      <span class="num">02 · How We Move</span>
+      <h3>The rails do the heavy lifting</h3>
+      <p>Six in every ten transit trips ride the metro. One metro line, the Red, moves
+         <span class="hl">more people at rush hour than the entire ring road</span> can hold.</p>
+    </div>
+    <div class="step" data-chart="modes" data-state="active">
+      <span class="num">02 · How We Move</span>
+      <h3>Two wheels, one in four trips</h3>
+      <p>Add walking and cycling and the picture shifts: <span class="hl">28% of all journeys</span> are made
+         on foot or by bike. Since the protected lanes opened, cycling share has grown every single year.</p>
+    </div>
+    <div class="step" data-chart="modes" data-state="all">
+      <span class="num">02 · How We Move</span>
+      <h3>A mosaic of modes</h3>
+      <p>No single mode dominates the whole day. Cars and hire rides spike in the evening;
+         bikes vanish before the morning peak. The city's transport is a <span class="hl">patchwork that reweaves itself hourly</span>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3 · THE MAP ================= -->
+<div class="divider"><div class="rule"></div></div>
+<section class="scrolly" id="sec-map" data-chapter="Network">
+  <div class="graphic">
+    <div class="figtitle">The transit network · stylised</div>
+    <div class="figwrap">
+      <div id="chart-map"></div>
+      <div class="map-legend">
+        <span><i style="background:var(--red)"></i>Red</span>
+        <span><i style="background:var(--blue)"></i>Blue</span>
+        <span><i style="background:var(--green)"></i>Green Loop</span>
+        <span><i style="background:var(--orange)"></i>Orange</span>
+        <span><i style="background:var(--purple)"></i>Purple</span>
+      </div>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="step" data-chart="map" data-state="core">
+      <span class="num">03 · The Network</span>
+      <h3>It began with two lines across the river</h3>
+      <p>A century ago the network was modest: the Red line east–west, the Blue line north–south,
+         meeting near the old market. <span class="hl">Two lines. That was the whole city.</span></p>
+    </div>
+    <div class="step" data-chart="map" data-state="expand">
+      <span class="num">03 · The Network</span>
+      <h3>Mid-century ambition</h3>
+      <p>The post-war boom wrapped a Green Loop around the core and drove the Orange and diagonal
+         routes into the new suburbs. For thirty years, <span class="hl">a new station opened almost every fortnight</span>.</p>
+    </div>
+    <div class="step" data-chart="map" data-state="full">
+      <span class="num">03 · The Network</span>
+      <h3>Five lines, one machine</h3>
+      <p>Today the network is five interlaced lines and 118 stations. At any moment, watch the dots:
+         <span class="hl">dozens of vehicles are moving across this map right now</span>, most within 400 metres of each other at peak.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 4 · THE COMMUTE ================= -->
+<div class="divider"><div class="rule"></div></div>
+<section class="scrolly" id="sec-commute" data-chapter="Commute">
+  <div class="graphic">
+    <div class="figtitle">Door-to-door commute time · % of workers</div>
+    <div class="figwrap">
+      <div class="hist" id="hist">
+        <div class="hist-col"><span class="hv">8%</span><div class="hist-bar" style="--h:33%"></div><span class="hl2">0–10</span></div>
+        <div class="hist-col"><span class="hv">17%</span><div class="hist-bar" style="--h:71%"></div><span class="hl2">10–20</span></div>
+        <div class="hist-col"><span class="hv">24%</span><div class="hist-bar" style="--h:100%"></div><span class="hl2">20–30</span></div>
+        <div class="hist-col"><span class="hv">19%</span><div class="hist-bar" style="--h:79%"></div><span class="hl2">30–40</span></div>
+        <div class="hist-col"><span class="hv">13%</span><div class="hist-bar" style="--h:54%"></div><span class="hl2">40–50</span></div>
+        <div class="hist-col"><span class="hv">10%</span><div class="hist-bar" style="--h:42%"></div><span class="hl2">50–60</span></div>
+        <div class="hist-col"><span class="hv">9%</span><div class="hist-bar" style="--h:38%"></div><span class="hl2">60+</span></div>
+      </div>
+      <div class="hist-note" id="hist-note"></div>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="step" data-chart="commute" data-state="grow">
+      <span class="num">04 · The Commute</span>
+      <h3>The shape of a morning</h3>
+      <p>How long does it take to get to work in Meridian? For most people: <span class="hl">between twenty and thirty minutes</span>,
+         door to door. That single bar is the city's centre of gravity.</p>
+    </div>
+    <div class="step" data-chart="commute" data-state="median">
+      <span class="num">04 · The Commute</span>
+      <h3>Half the city is in under half an hour</h3>
+      <p>The median commute is <span class="hl">31 minutes</span>. Stack the first three bars and you get 49% of all workers —
+         the compact core rewards short trips with short waits.</p>
+    </div>
+    <div class="step" data-chart="commute" data-state="tail">
+      <span class="num">04 · The Commute</span>
+      <h3>The long tail</h3>
+      <p>But one in eleven commutes takes <span class="hl">over an hour</span>. These outer-suburb journeys are the
+         network's biggest equity question — and its biggest expansion opportunity.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 5 · WEEKDAY VS WEEKEND ================= -->
+<div class="divider"><div class="rule"></div></div>
+<section class="scrolly" id="sec-weekend" data-chapter="Rhythm">
+  <div class="graphic">
+    <div class="figtitle">Weekday vs weekend ridership</div>
+    <div class="figwrap"><div id="chart-rhythm"></div></div>
+  </div>
+  <div class="steps">
+    <div class="step" data-chart="rhythm" data-state="wd">
+      <span class="num">05 · Two Rhythms</span>
+      <h3>The weekday: two sharp peaks</h3>
+      <p>The weekday curve is unmistakably work-shaped — <span class="hl">two hard spikes</span> bracketing a long,
+         flat middle where the city sustains itself on errands, lunches and school runs.</p>
+    </div>
+    <div class="step" data-chart="rhythm" data-state="both">
+      <span class="num">05 · Two Rhythms</span>
+      <h3>The weekend: the city exhales</h3>
+      <p>On Saturday the shape collapses into a single broad hump. No morning surge, no evening crush —
+         just <span class="hl">a slow build toward the afternoon</span>.</p>
+    </div>
+    <div class="step" data-chart="rhythm" data-state="shift">
+      <span class="num">05 · Two Rhythms</span>
+      <h3>Noon is the new rush hour</h3>
+      <p>The weekend peak lands at 1 p.m., headed for parks, stadiums and the waterfront.
+         Total weekend rides are <span class="hl">22% lower</span> — but spread gently across the whole day,
+         the city finally looks like it isn't in a hurry.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= OUTRO ================= -->
+<section class="outro" id="outro" data-chapter="Night">
+  <div class="kicker">After midnight</div>
+  <h2>And then, everyone goes home</h2>
+  <p class="close" style="margin-bottom:8px">By 1 a.m. the platforms are empty, the sweepers take over, and the network
+     resets for tomorrow's first train. In a single day, a city of two million performs
+     <b style="color:var(--amber)">one of the largest coordinated movements on Earth</b> — and does it again the next day.</p>
+  <div class="big">
+    <div class="card"><b><span class="count" data-target="4.97" data-dec="2">0</span>M</b><span>rides in 24 hours</span></div>
+    <div class="card"><b><span class="count" data-target="30" data-dec="0">0</span>M km</b><span>travelled by transit</span></div>
+    <div class="card"><b><span class="count" data-target="31" data-dec="0">0</span> min</b><span>median commute</span></div>
+  </div>
+  <p class="close">Tomorrow, before the coffee is brewed, the first Blue Line train will leave the depot —
+     and the city will start moving again.</p>
+</section>
+
+<footer>
+  Meridian is a fictional city; all figures are illustrative and drawn for this story.<br>
+  A self-contained scrollytelling demo · no external scripts, styles, fonts or images.
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================== DATA ============================== */
+  var RIDERS = [6,4,3,4,12,48,145,330,460,342,215,190,205,198,190,208,285,410,470,355,250,180,118,56];   // rides, thousands
+  var WKEND  = [8,5,4,3,4,10,30,70,120,180,235,275,300,305,290,265,230,190,150,110,85,60,40,20];
+
+  /* ============================== HELPERS ============================== */
+  function $(s){ return document.querySelector(s); }
+  function $$(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+
+  function smoothPath(pts){
+    if(pts.length < 3){
+      return "M" + pts.map(function(p){ return p[0]+","+p[1]; }).join("L");
+    }
+    var d = "M" + pts[0][0] + "," + pts[0][1];
+    for(var i=0;i<pts.length-1;i++){
+      var p0 = pts[Math.max(0,i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1,i+2)];
+      var c1x = p1[0] + (p2[0]-p0[0])/6, c1y = p1[1] + (p2[1]-p0[1])/6;
+      var c2x = p2[0] - (p3[0]-p1[0])/6, c2y = p2[1] - (p3[1]-p1[1])/6;
+      d += "C" + r1(c1x) + "," + r1(c1y) + " " + r1(c2x) + "," + r1(c2y) + " " + r1(p2[0]) + "," + r1(p2[1]);
+    }
+    return d;
+  }
+  function r1(n){ return Math.round(n*10)/10; }
+
+  /* ============================== CHART 1 : PULSE ============================== */
+  var Pulse = {};
+  (function buildPulse(){
+    var W=760,H=400,L=52,Rm=18,T=26,B=42, iw=W-L-Rm, ih=H-T-B, base=H-B, max=500;
+    function X(i){ return L + iw*i/23; }
+    function Y(v){ return base - ih*v/max; }
+    Pulse.X = X; Pulse.base = base; Pulse.T = T;
+
+    var pts = RIDERS.map(function(v,i){ return [X(i), Y(v)]; });
+    var line = smoothPath(pts);
+    var area = line + "L" + r1(X(23)) + "," + base + "L" + r1(X(0)) + "," + base + "Z";
+
+    var grid = "", labels = "";
+    [100,200,300,400,500].forEach(function(v){
+      grid += '<line class="grid-line" x1="'+L+'" y1="'+r1(Y(v))+'" x2="'+(W-Rm)+'" y2="'+r1(Y(v))+'"/>';
+      labels += '<text class="axis-label" x="'+(L-8)+'" y="'+r1(Y(v)+4)+'" text-anchor="end">'+v+'k</text>';
+    });
+    labels += '<text class="axis-label" x="'+(L-8)+'" y="'+(base+4)+'" text-anchor="end">0</text>';
+    [["12a",0],["6a",6],["12p",12],["6p",18],["11p",23]].forEach(function(t){
+      labels += '<text class="axis-label" x="'+r1(X(t[1]))+'" y="'+(base+24)+'" text-anchor="middle">'+t[0]+'</text>';
+    });
+
+    var svg =
+      '<svg viewBox="0 0 760 400" role="img" aria-label="Area chart of hourly ridership across a 24-hour day">'+
+      '<defs><linearGradient id="gradP" x1="0" y1="0" x2="0" y2="1">'+
+      '<stop offset="0" stop-color="#ffd166" stop-opacity="0.45"/>'+
+      '<stop offset="1" stop-color="#ffd166" stop-opacity="0.02"/></linearGradient></defs>'+
+      grid + labels +
+      '<rect class="band" id="pb0" x="0" y="'+T+'" width="1" height="'+(base-T)+'" fill="#ffd166" fill-opacity="0.13" stroke="#ffd166" stroke-opacity="0.35" stroke-dasharray="3 4"/>'+
+      '<rect class="band" id="pb1" x="0" y="'+T+'" width="1" height="'+(base-T)+'" fill="#ffd166" fill-opacity="0.13" stroke="#ffd166" stroke-opacity="0.35" stroke-dasharray="3 4"/>'+
+      '<g id="p-reveal" class="reveal" style="clip-path:inset(0 100% 0 0)">'+
+        '<path d="'+area+'" fill="url(#gradP)"/>'+
+        '<path class="chart-line" d="'+line+'" stroke="#ffd166"/>'+
+      '</g>'+
+      '<text class="note" id="p-note" x="380" y="58" text-anchor="middle"></text>'+
+      '</svg>';
+
+    $("#chart-pulse").innerHTML = svg;
+    Pulse.reveal = $("#p-reveal");
+    Pulse.note = $("#p-note");
+    Pulse.bands = [$("#pb0"), $("#pb1")];
+  })();
+
+  var pulseNotes = {
+    wake:  {t:"Nearly 5 million rides — one full day", x:380, y:56, a:"middle"},
+    am:    {t:"Morning rush · 460,000 rides by 8 a.m.", x:300, y:52, a:"middle"},
+    pm:    {t:"Evening rush crests at 6 p.m.", x:530, y:52, a:"middle"},
+    night: {t:"After midnight: the city barely moves", x:230, y:52, a:"middle"}
+  };
+  var pulseBands = {
+    wake: [], am: [[6,10]], pm: [[16,19]], night: [[22,23],[0,5]]
+  };
+
+  function updatePulse(state){
+    Pulse.reveal.style.clipPath = "inset(0 0% 0 0)";
+    var bands = pulseBands[state] || [];
+    Pulse.bands.forEach(function(b,i){
+      if(bands[i]){
+        var x0 = Pulse.X(bands[i][0]), x1 = Pulse.X(bands[i][1]);
+        b.style.transform = "translate("+r1(x0)+"px,0) scale("+r1(x1-x0)+",1)";
+        b.classList.add("on");
+      } else { b.classList.remove("on"); }
+    });
+    Pulse.note.classList.remove("on");
+    var n = pulseNotes[state];
+    if(n){
+      setTimeout(function(){
+        Pulse.note.textContent = n.t;
+        Pulse.note.setAttribute("x", n.x);
+        Pulse.note.setAttribute("y", n.y);
+        Pulse.note.setAttribute("text-anchor", n.a);
+        Pulse.note.classList.add("on");
+      }, 250);
+    }
+  }
+
+  /* ============================== CHART 2 : MODES ============================== */
+  var modesEl = $("#modebars");
+  function updateModes(state){
+    modesEl.classList.add("grown");
+    if(state === "transit") modesEl.setAttribute("data-dim","transit");
+    else if(state === "active") modesEl.setAttribute("data-dim","active");
+    else modesEl.removeAttribute("data-dim");
+  }
+
+  /* ============================== CHART 3 : MAP ============================== */
+  (function buildMap(){
+    var R  = "60,300 240,300 360,180 740,180";
+    var B  = "200,40 200,220 320,340 320,480";
+    var G  = "380,120 520,120 600,200 600,340 520,420 380,420 300,340 300,200 380,120";
+    var O  = "100,460 260,300 420,300 560,160 720,160";
+    var P  = "80,120 240,120 400,280 400,460 560,460 720,460";
+    function poly(pts, cls, id){
+      return '<polyline class="map-line '+cls+'" id="'+id+'" points="'+pts+'" pathLength="1"/>';
+    }
+    var river = '<path d="M0,410 C160,370 300,470 470,425 C620,388 700,455 800,415" fill="none" stroke="#16233d" stroke-width="30" stroke-linecap="round" opacity="0.85"/>';
+
+    var interchanges = [[360,180],[420,300],[400,280],[300,340],[560,160],[300,200]].map(function(p){
+      return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="7" fill="#0b1120" stroke="#e9eef8" stroke-width="2.5"/>';
+    }).join("");
+
+    var pulses = [[360,180],[420,300],[300,340]].map(function(p,i){
+      return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="7" fill="none" stroke="#ffd166" stroke-width="2" class="pulse-dot" style="transform-box:fill-box;transform-origin:center;animation:pl 2.4s '+(i*0.7)+'s ease-out infinite"/>';
+    }).join("");
+
+    function mover(id, dur){
+      return '<circle r="6" fill="#ffffff" opacity="0.95"><animateMotion dur="'+dur+'" repeatCount="indefinite" rotate="0"><mpath href="#'+id+'"/></animateMotion></circle>';
+    }
+
+    var svg =
+      '<svg id="mapsvg" viewBox="0 0 800 520" role="img" aria-label="Stylised transit map with five lines">'+
+      '<style>@keyframes pl{0%{transform:scale(1);opacity:.9}80%{transform:scale(3);opacity:0}100%{transform:scale(3);opacity:0}}</style>'+
+      river +
+      poly(R,"l-r","dR") + poly(B,"l-b","dB") + poly(G,"l-g","dG") + poly(O,"l-o","dO") + poly(P,"l-p","dP") +
+      '<g class="map-dots">'+ mover("dR","11s") + mover("dG","17s") + mover("dO","14s") + mover("dB","13s") + mover("dP","16s") +'</g>'+
+      '<g class="map-pulse">'+ pulses +'</g>'+
+      '<g>'+ interchanges +'</g>'+
+      '</svg>';
+    $("#chart-map").innerHTML = svg;
+  })();
+
+  var mapSvg = $("#mapsvg");
+  function updateMap(state){
+    mapSvg.classList.remove("core","expand","full");
+    if(state === "core") mapSvg.classList.add("core");
+    else if(state === "expand") mapSvg.classList.add("expand");
+    else mapSvg.classList.add("full");
+  }
+
+  /* ============================== CHART 4 : COMMUTE ============================== */
+  var hist = $("#hist"), histNote = $("#hist-note");
+  function updateCommute(state){
+    hist.classList.add("show");
+    if(state === "tail"){
+      hist.setAttribute("data-focus","tail");
+      histNote.textContent = "1 in 11 workers commutes over an hour.";
+    } else if(state === "median"){
+      hist.setAttribute("data-focus","median");
+      histNote.textContent = "Median commute: 31 minutes — half the city inside half an hour.";
+    } else {
+      hist.removeAttribute("data-focus");
+      histNote.textContent = "";
+    }
+  }
+
+  /* ============================== CHART 5 : RHYTHM ============================== */
+  var Rhythm = {};
+  (function buildRhythm(){
+    var W=760,H=400,L=52,Rm=18,T=26,B=42, iw=W-L-Rm, ih=H-T-B, base=H-B, max=500;
+    function X(i){ return L + iw*i/23; }
+    function Y(v){ return base - ih*v/max; }
+
+    var wd = RIDERS.map(function(v,i){ return [X(i), Y(v)]; });
+    var we = WKEND.map(function(v,i){ return [X(i), Y(v)]; });
+    var wdLine = smoothPath(wd), weLine = smoothPath(we);
+    var wdArea = wdLine + "L"+r1(X(23))+","+base+"L"+r1(X(0))+","+base+"Z";
+    var weArea = weLine + "L"+r1(X(23))+","+base+"L"+r1(X(0))+","+base+"Z";
+
+    var grid="", labels="";
+    [100,200,300,400,500].forEach(function(v){
+      grid += '<line class="grid-line" x1="'+L+'" y1="'+r1(Y(v))+'" x2="'+(W-Rm)+'" y2="'+r1(Y(v))+'"/>';
+      labels += '<text class="axis-label" x="'+(L-8)+'" y="'+r1(Y(v)+4)+'" text-anchor="end">'+v+'k</text>';
+    });
+    labels += '<text class="axis-label" x="'+(L-8)+'" y="'+(base+4)+'" text-anchor="end">0</text>';
+    [["12a",0],["6a",6],["12p",12],["6p",18],["11p",23]].forEach(function(t){
+      labels += '<text class="axis-label" x="'+r1(X(t[1]))+'" y="'+(base+24)+'" text-anchor="middle">'+t[0]+'</text>';
+    });
+
+    var svg =
+      '<svg viewBox="0 0 760 400" role="img" aria-label="Weekday and weekend ridership curves">'+
+      '<defs>'+
+      '<linearGradient id="gradWd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#67e8f9" stop-opacity="0.4"/><stop offset="1" stop-color="#67e8f9" stop-opacity="0.02"/></linearGradient>'+
+      '<linearGradient id="gradWe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c792ea" stop-opacity="0.45"/><stop offset="1" stop-color="#c792ea" stop-opacity="0.02"/></linearGradient>'+
+      '</defs>'+
+      grid + labels +
+      '<rect class="band" id="rb0" x="0" y="'+T+'" width="1" height="'+(base-T)+'" fill="#c792ea" fill-opacity="0.14" stroke="#c792ea" stroke-opacity="0.4" stroke-dasharray="3 4"/>'+
+      '<rect class="band" id="rb1" x="0" y="'+T+'" width="1" height="'+(base-T)+'" fill="#c792ea" fill-opacity="0.14" stroke="#c792ea" stroke-opacity="0.4" stroke-dasharray="3 4"/>'+
+      '<g id="r-wd" class="reveal" style="clip-path:inset(0 100% 0 0);transition:opacity .6s">'+
+        '<path d="'+wdArea+'" fill="url(#gradWd)"/>'+
+        '<path class="chart-line" d="'+wdLine+'" stroke="#67e8f9"/>'+
+      '</g>'+
+      '<g id="r-we" class="reveal" style="clip-path:inset(0 100% 0 0)">'+
+        '<path d="'+weArea+'" fill="url(#gradWe)"/>'+
+        '<path class="chart-line" d="'+weLine+'" stroke="#c792ea"/>'+
+      '</g>'+
+      '<text class="note" id="r-note" x="440" y="52" text-anchor="middle" fill="#c792ea"></text>'+
+      '</svg>';
+    $("#chart-rhythm").innerHTML = svg;
+    Rhythm.wd = $("#r-wd");
+    Rhythm.we = $("#r-we");
+    Rhythm.note = $("#r-note");
+    Rhythm.bands = [$("#rb0"), $("#rb1")];
+    Rhythm.X = X;
+  })();
+
+  function updateRhythm(state){
+    Rhythm.wd.style.clipPath = "inset(0 0% 0 0)";
+    if(state === "wd"){
+      Rhythm.we.style.clipPath = "inset(0 100% 0 0)";
+      Rhythm.wd.style.opacity = "1";
+      Rhythm.note.classList.remove("on");
+      Rhythm.bands.forEach(function(b){ b.classList.remove("on"); });
+      return;
+    }
+    Rhythm.we.style.clipPath = "inset(0 0% 0 0)";
+    Rhythm.wd.style.opacity = "0.45";
+    if(state === "shift"){
+      var x0 = Rhythm.X(12), x1 = Rhythm.X(15);
+      Rhythm.bands.forEach(function(b){
+        b.style.transform = "translate("+r1(x0)+"px,0) scale("+r1(x1-x0)+",1)";
+        b.classList.add("on");
+      });
+      Rhythm.note.textContent = "Weekend peak: noon to 3 p.m.";
+      Rhythm.note.classList.add("on");
+    } else {
+      Rhythm.note.classList.remove("on");
+      Rhythm.bands.forEach(function(b){ b.classList.remove("on"); });
+    }
+  }
+
+  /* ============================== STATE DISPATCH ============================== */
+  var updaters = {
+    pulse: updatePulse,
+    modes: updateModes,
+    map: updateMap,
+    commute: updateCommute,
+    rhythm: updateRhythm
+  };
+
+  var stepObs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        var el = e.target;
+        el.classList.add("active");
+        var fn = updaters[el.getAttribute("data-chart")];
+        if(fn) fn(el.getAttribute("data-state"));
+      }
+    });
+  }, { rootMargin: "-42% 0px -42% 0px", threshold: 0 });
+  $$(".step").forEach(function(s){ stepObs.observe(s); });
+
+  /* ============================== PROGRESS BAR ============================== */
+  var bar = $("#progress"), ticking = false;
+  function onScroll(){
+    if(!ticking){
+      window.requestAnimationFrame(function(){
+        var h = document.documentElement;
+        var max = h.scrollHeight - h.clientHeight;
+        var p = max > 0 ? (h.scrollTop || document.body.scrollTop) / max : 0;
+        bar.style.transform = "scaleX(" + Math.min(1, Math.max(0, p)) + ")";
+        ticking = false;
+      });
+      ticking = true;
+    }
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  onScroll();
+
+  /* ============================== CHAPTER NAV ============================== */
+  var chapters = $$("[data-chapter]");
+  var nav = $("#chapternav");
+  chapters.forEach(function(sec, i){
+    var a = document.createElement("a");
+    a.href = "#" + (sec.id || "top");
+    a.title = sec.getAttribute("data-chapter");
+    a.setAttribute("aria-label", sec.getAttribute("data-chapter"));
+    a.addEventListener("click", function(ev){
+      ev.preventDefault();
+      sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    nav.appendChild(a);
+  });
+  var navLinks = $$("#chapternav a");
+  var navObs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        var idx = chapters.indexOf(e.target);
+        navLinks.forEach(function(l,i){ l.classList.toggle("active", i === idx); });
+      }
+    });
+  }, { rootMargin: "-45% 0px -45% 0px", threshold: 0 });
+  chapters.forEach(function(c){ navObs.observe(c); });
+
+  /* ============================== COUNT-UP ============================== */
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function animateCount(el){
+    var target = parseFloat(el.getAttribute("data-target")) || 0;
+    var dec = parseInt(el.getAttribute("data-dec"), 10) || 0;
+    if(reduced){ el.textContent = target.toFixed(dec); return; }
+    var start = null, dur = 1600;
+    function tick(ts){
+      if(start === null) start = ts;
+      var t = Math.min(1, (ts - start) / dur);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = (target * eased).toFixed(dec);
+      if(t < 1) window.requestAnimationFrame(tick);
+    }
+    window.requestAnimationFrame(tick);
+  }
+  var countObs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        animateCount(e.target);
+        countObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.6 });
+  $$(".count").forEach(function(c){ countObs.observe(c); });
+
+})();
+</script>
+</body>
+</html>

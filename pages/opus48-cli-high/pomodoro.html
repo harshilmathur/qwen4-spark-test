@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro Focus</title>
+<style>
+  :root{
+    --bg:#0f1020;
+    --panel:#1a1b33;
+    --panel2:#23244a;
+    --accent:#ff6b6b;
+    --accent2:#4ecdc4;
+    --long:#ffd166;
+    --text:#eef0ff;
+    --muted:#9aa0c9;
+    --ring-bg:#2b2d55;
+    --shadow:0 10px 40px rgba(0,0,0,.45);
+    --radius:18px;
+    --mode-color:var(--accent);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 80% -10%,rgba(78,205,196,.12),transparent 60%),
+      radial-gradient(900px 500px at -10% 110%,rgba(255,107,107,.12),transparent 60%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    padding:24px;
+    display:flex;
+    justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    width:100%;
+    max-width:1180px;
+    display:grid;
+    grid-template-columns:1.2fr .9fr;
+    gap:22px;
+  }
+  header.top{
+    grid-column:1 / -1;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:.3px}
+  .logo{
+    width:34px;height:34px;border-radius:50%;
+    background:conic-gradient(var(--accent) 0 65%,var(--ring-bg) 65% 100%);
+    position:relative;flex:none;
+  }
+  .logo::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--panel)}
+  .top-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid rgba(255,255,255,.06);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:22px;
+  }
+
+  /* Timer column */
+  .timer-card{display:flex;flex-direction:column;align-items:center;gap:20px}
+  .modes{display:flex;gap:8px;background:rgba(0,0,0,.25);padding:6px;border-radius:14px}
+  .mode-btn{
+    border:0;background:transparent;color:var(--muted);
+    padding:9px 16px;border-radius:10px;font-weight:700;cursor:pointer;font-size:14px;
+    transition:.2s;
+  }
+  .mode-btn.active{background:var(--mode-color);color:#10111f}
+  .mode-btn:focus-visible{outline:2px solid var(--text)}
+
+  .ring-wrap{position:relative;width:min(340px,70vw);aspect-ratio:1}
+  svg.ring{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring-bg-circle{stroke:var(--ring-bg);fill:none}
+  .ring-fg-circle{stroke:var(--mode-color);fill:none;stroke-linecap:round;transition:stroke .3s}
+  .ring-center{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:4px;
+  }
+  .time{font-size:min(64px,16vw);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
+  .phase-label{color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:2px;font-size:13px}
+  .session-count{color:var(--muted);font-size:13px}
+
+  .controls{display:flex;gap:12px;align-items:center}
+  button.btn{
+    border:0;border-radius:12px;cursor:pointer;font-weight:800;
+    padding:13px 26px;font-size:15px;color:#10111f;background:var(--mode-color);
+    transition:transform .08s ease,filter .2s;box-shadow:0 6px 18px rgba(0,0,0,.3);
+  }
+  button.btn:hover{filter:brightness(1.08)}
+  button.btn:active{transform:translateY(2px)}
+  button.ghost{background:rgba(255,255,255,.08);color:var(--text)}
+  button.icon{
+    background:rgba(255,255,255,.08);color:var(--text);
+    width:46px;height:46px;border-radius:12px;font-size:18px;padding:0;
+  }
+  button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+
+  .activetask{color:var(--muted);font-size:14px;text-align:center}
+  .activetask b{color:var(--text)}
+
+  /* Right column */
+  .right{display:flex;flex-direction:column;gap:22px}
+  h2{font-size:16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+  h2 .pill{font-size:12px;color:var(--muted);font-weight:600}
+
+  /* Settings */
+  .settings-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .setting label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .setting input{
+    width:100%;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);
+    color:var(--text);border-radius:10px;padding:10px;font-size:15px;font-weight:700;text-align:center;
+  }
+  .setting input:focus{outline:2px solid var(--accent2)}
+  .toggles{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer}
+  .toggle input{width:18px;height:18px;accent-color:var(--accent2)}
+
+  /* Tasks */
+  .task-add{display:flex;gap:8px;margin-bottom:14px}
+  .task-add input{
+    flex:1;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);
+    color:var(--text);border-radius:10px;padding:11px;font-size:14px;
+  }
+  .task-add input:focus{outline:2px solid var(--accent2)}
+  .task-list{list-style:none;display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}
+  .task{
+    display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.22);
+    border:1px solid rgba(255,255,255,.05);border-radius:12px;padding:10px 12px;
+  }
+  .task.active{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2) inset}
+  .task.done .tname{text-decoration:line-through;color:var(--muted)}
+  .task .check{width:20px;height:20px;accent-color:var(--accent2);flex:none;cursor:pointer}
+  .tname{flex:1;font-size:14px;cursor:pointer;word-break:break-word}
+  .pomos{font-size:13px;color:var(--long);font-weight:800;white-space:nowrap}
+  .task .del{background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px}
+  .task .del:hover{color:var(--accent)}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:14px 0}
+
+  /* Chart */
+  .chart{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:6px}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .bar{
+    width:100%;max-width:34px;border-radius:7px 7px 3px 3px;
+    background:linear-gradient(180deg,var(--accent2),#2f8f88);
+    min-height:3px;transition:height .4s;position:relative;
+  }
+  .bar.today{background:linear-gradient(180deg,var(--accent),#b23a3a)}
+  .bar-val{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted);font-weight:700}
+  .bar-label{font-size:11px;color:var(--muted)}
+  .stat-row{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap}
+  .stat{flex:1;min-width:90px;background:rgba(0,0,0,.22);border-radius:12px;padding:12px;text-align:center}
+  .stat .num{font-size:22px;font-weight:800}
+  .stat .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+
+  /* Help overlay */
+  .overlay{
+    position:fixed;inset:0;background:rgba(5,5,15,.7);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;padding:24px;z-index:50;
+  }
+  .overlay.show{display:flex}
+  .help{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid rgba(255,255,255,.1);border-radius:var(--radius);
+    padding:26px;max-width:440px;width:100%;box-shadow:var(--shadow);
+  }
+  .help h3{margin-bottom:16px;font-size:20px}
+  .kb-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}
+  .kb-row:last-child{border-bottom:0}
+  kbd{
+    background:#0c0d1c;border:1px solid rgba(255,255,255,.15);border-bottom-width:3px;
+    border-radius:7px;padding:3px 9px;font-size:13px;font-weight:700;color:var(--text);
+    font-family:inherit;min-width:28px;text-align:center;display:inline-block;
+  }
+  .help-close{margin-top:18px;width:100%}
+
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120%);
+    background:var(--mode-color);color:#10111f;padding:12px 22px;border-radius:12px;
+    font-weight:800;box-shadow:var(--shadow);transition:transform .35s;z-index:60;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr}
+    body{padding:16px}
+  }
+  @media (max-width:430px){
+    .settings-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .setting input{padding:8px;font-size:14px}
+    .controls{flex-wrap:wrap;justify-content:center}
+    .brand{font-size:19px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><div class="logo"></div> Pomodoro Focus</div>
+    <div class="top-actions">
+      <button class="icon" id="soundBtn" title="Toggle sound (M)">🔊</button>
+      <button class="icon" id="helpBtn" title="Keyboard shortcuts (?)">?</button>
+    </div>
+  </header>
+
+  <!-- LEFT: Timer -->
+  <section class="card timer-card">
+    <div class="modes" role="tablist">
+      <button class="mode-btn active" data-mode="work">Focus</button>
+      <button class="mode-btn" data-mode="short">Short Break</button>
+      <button class="mode-btn" data-mode="long">Long Break</button>
+    </div>
+
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 220 220">
+        <circle class="ring-bg-circle" cx="110" cy="110" r="100" stroke-width="14"></circle>
+        <circle class="ring-fg-circle" id="ringFg" cx="110" cy="110" r="100" stroke-width="14"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="phase-label" id="phaseLabel">Focus</div>
+        <div class="time" id="timeDisplay">25:00</div>
+        <div class="session-count" id="sessionCount">Session 1 of 4</div>
+      </div>
+    </div>
+
+    <div class="activetask" id="activeTaskLabel">No task selected</div>
+
+    <div class="controls">
+      <button class="btn" id="startBtn">Start</button>
+      <button class="icon" id="resetBtn" title="Reset (R)">↺</button>
+      <button class="icon" id="skipBtn" title="Skip (N)">⏭</button>
+    </div>
+  </section>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <section class="card">
+      <h2>Settings <span class="pill">minutes</span></h2>
+      <div class="settings-grid">
+        <div class="setting">
+          <label for="workLen">Focus</label>
+          <input id="workLen" type="number" min="1" max="120" value="25">
+        </div>
+        <div class="setting">
+          <label for="shortLen">Short</label>
+          <input id="shortLen" type="number" min="1" max="60" value="5">
+        </div>
+        <div class="setting">
+          <label for="longLen">Long</label>
+          <input id="longLen" type="number" min="1" max="60" value="15">
+        </div>
+      </div>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="autoStart" checked> Auto-start next</label>
+        <label class="toggle"><input type="checkbox" id="soundToggle" checked> Beep on end</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Tasks <span class="pill" id="taskSummary"></span></h2>
+      <div class="task-add">
+        <input id="taskInput" type="text" placeholder="Add a task… (Enter)" maxlength="80">
+        <button class="btn ghost" id="addTaskBtn">Add</button>
+      </div>
+      <ul class="task-list" id="taskList"></ul>
+    </section>
+
+    <section class="card">
+      <h2>This Week <span class="pill">completed focus sessions</span></h2>
+      <div class="chart" id="chart"></div>
+      <div class="stat-row">
+        <div class="stat"><div class="num" id="statToday">0</div><div class="lbl">Today</div></div>
+        <div class="stat"><div class="num" id="statWeek">0</div><div class="lbl">This week</div></div>
+        <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">All time</div></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Help overlay -->
+<div class="overlay" id="overlay">
+  <div class="help" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <h3>⌨️ Keyboard Shortcuts</h3>
+    <div class="kb-row"><span>Start / Pause</span><kbd>Space</kbd></div>
+    <div class="kb-row"><span>Reset timer</span><kbd>R</kbd></div>
+    <div class="kb-row"><span>Skip to next</span><kbd>N</kbd></div>
+    <div class="kb-row"><span>Focus mode</span><kbd>1</kbd></div>
+    <div class="kb-row"><span>Short break</span><kbd>2</kbd></div>
+    <div class="kb-row"><span>Long break</span><kbd>3</kbd></div>
+    <div class="kb-row"><span>Add task (focus input)</span><kbd>T</kbd></div>
+    <div class="kb-row"><span>Toggle sound</span><kbd>M</kbd></div>
+    <div class="kb-row"><span>Show / hide this help</span><kbd>?</kbd></div>
+    <button class="btn help-close" id="helpClose">Got it</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Persistence ----------
+  const LS = {
+    get(k,def){ try{ const v=localStorage.getItem(k); return v===null?def:JSON.parse(v);}catch(e){return def;} },
+    set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  };
+
+  // ---------- State ----------
+  const settings = LS.get("pf_settings", {work:25, short:5, long:15, autoStart:true, sound:true});
+  let tasks = LS.get("pf_tasks", []);
+  let activeTaskId = LS.get("pf_activeTask", null);
+  let stats = LS.get("pf_stats", {}); // { "YYYY-MM-DD": count }
+
+  let mode = "work";          // work | short | long
+  let completedWork = 0;       // completed focus sessions in current cycle (0-3)
+  let running = false;
+  let remaining = settings.work*60;
+  let total = settings.work*60;
+  let tickId = null;
+  let endAt = 0;
+
+  // ---------- DOM ----------
+  const $ = s=>document.querySelector(s);
+  const ringFg = $("#ringFg");
+  const timeDisplay = $("#timeDisplay");
+  const phaseLabel = $("#phaseLabel");
+  const sessionCount = $("#sessionCount");
+  const startBtn = $("#startBtn");
+  const activeTaskLabel = $("#activeTaskLabel");
+  const taskList = $("#taskList");
+  const taskInput = $("#taskInput");
+  const toast = $("#toast");
+  const overlay = $("#overlay");
+  const soundBtn = $("#soundBtn");
+
+  const R = 100;
+  const CIRC = 2*Math.PI*R;
+  ringFg.style.strokeDasharray = CIRC;
+
+  const modeColors = {work:"var(--accent)", short:"var(--accent2)", long:"var(--long)"};
+  const modeNames  = {work:"Focus", short:"Short Break", long:"Long Break"};
+
+  // ---------- Audio ----------
+  let audioCtx = null;
+  function beep(){
+    if(!settings.sound) return;
+    try{
+      audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [880,660,990].forEach((f,i)=>{
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type="sine"; o.frequency.value=f;
+        const t = now + i*0.22;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.35, t+0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t+0.2);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(t); o.stop(t+0.22);
+      });
+    }catch(e){}
+  }
+
+  // ---------- Timer core ----------
+  function durationFor(m){ return (m==="work"?settings.work: m==="short"?settings.short: settings.long)*60; }
+
+  function setMode(m, resetRun){
+    mode = m;
+    total = durationFor(m);
+    remaining = total;
+    document.documentElement.style.setProperty("--mode-color", modeColors[m]);
+    document.querySelectorAll(".mode-btn").forEach(b=>b.classList.toggle("active", b.dataset.mode===m));
+    phaseLabel.textContent = modeNames[m];
+    if(resetRun){ stop(); }
+    render();
+  }
+
+  function render(){
+    const mm = String(Math.floor(remaining/60)).padStart(2,"0");
+    const ss = String(Math.floor(remaining%60)).padStart(2,"0");
+    timeDisplay.textContent = mm+":"+ss;
+    document.title = (running?mm+":"+ss+" · ":"") + modeNames[mode] + " — Pomodoro Focus";
+    const frac = total>0 ? remaining/total : 0;
+    ringFg.style.strokeDashoffset = CIRC*(1-frac);
+    sessionCount.textContent = "Session "+(Math.min(completedWork,3)+1)+" of 4";
+    startBtn.textContent = running ? "Pause" : "Start";
+  }
+
+  function tick(){
+    remaining = Math.max(0, Math.round((endAt-Date.now())/1000));
+    render();
+    if(remaining<=0){ complete(); }
+  }
+
+  function start(){
+    if(running) return;
+    running = true;
+    endAt = Date.now() + remaining*1000;
+    tickId = setInterval(tick, 250);
+    // unlock audio on user gesture
+    try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==="suspended")audioCtx.resume(); }catch(e){}
+    render();
+  }
+  function pause(){
+    if(!running) return;
+    running = false;
+    clearInterval(tickId); tickId=null;
+    render();
+  }
+  function stop(){ pause(); }
+  function toggle(){ running? pause() : start(); }
+
+  function reset(){
+    pause();
+    remaining = total;
+    render();
+  }
+
+  function complete(){
+    pause();
+    beep();
+    if(mode==="work"){
+      completedWork++;
+      recordStat();
+      if(activeTaskId!=null) addPomoToTask(activeTaskId);
+      const isLong = completedWork % 4 === 0;
+      showToast(isLong? "Great work! Take a long break ☕" : "Focus done! Short break 🌿");
+      setMode(isLong? "long":"short", false);
+    }else{
+      showToast("Break over — back to focus! 🎯");
+      setMode("work", false);
+    }
+    render();
+    if(settings.autoStart) start();
+  }
+
+  function skip(){
+    pause();
+    if(mode==="work"){
+      // skipping a focus does not count as completed
+      completedWork = completedWork; 
+      const isLong = (completedWork % 4 === 0) && completedWork>0;
+      setMode(isLong?"long":"short", false);
+    }else{
+      setMode("work", false);
+    }
+    render();
+  }
+
+  // ---------- Stats ----------
+  function todayKey(){
+    const d=new Date();
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+  function recordStat(){
+    const k=todayKey();
+    stats[k]=(stats[k]||0)+1;
+    LS.set("pf_stats", stats);
+    renderStats();
+  }
+  function renderStats(){
+    const chart=$("#chart");
+    chart.innerHTML="";
+    const days=[];
+    for(let i=6;i>=0;i--){
+      const d=new Date(); d.setDate(d.getDate()-i);
+      const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+      days.push({key, label:["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()], count:stats[key]||0});
+    }
+    const max=Math.max(1,...days.map(d=>d.count));
+    const tk=todayKey();
+    let week=0,total=0;
+    Object.values(stats).forEach(v=>total+=v);
+    days.forEach(d=>{
+      week+=d.count;
+      const col=document.createElement("div"); col.className="bar-col";
+      const bar=document.createElement("div");
+      bar.className="bar"+(d.key===tk?" today":"");
+      const h=d.count===0?3:Math.round((d.count/max)*100);
+      bar.style.height=h+"%";
+      if(d.count>0){ const v=document.createElement("div"); v.className="bar-val"; v.textContent=d.count; bar.appendChild(v); }
+      const lbl=document.createElement("div"); lbl.className="bar-label"; lbl.textContent=d.label;
+      col.appendChild(bar); col.appendChild(lbl);
+      chart.appendChild(col);
+    });
+    $("#statToday").textContent=stats[tk]||0;
+    $("#statWeek").textContent=week;
+    $("#statTotal").textContent=total;
+  }
+
+  // ---------- Tasks ----------
+  function saveTasks(){ LS.set("pf_tasks", tasks); LS.set("pf_activeTask", activeTaskId); }
+  function addTask(name){
+    name=(name||"").trim(); if(!name) return;
+    const t={id:Date.now()+Math.random(), name, pomos:0, done:false};
+    tasks.push(t);
+    if(activeTaskId==null) activeTaskId=t.id;
+    saveTasks(); renderTasks();
+  }
+  function addPomoToTask(id){
+    const t=tasks.find(x=>x.id===id); if(t){ t.pomos++; saveTasks(); renderTasks(); }
+  }
+  function renderTasks(){
+    taskList.innerHTML="";
+    if(tasks.length===0){
+      const li=document.createElement("li"); li.className="empty";
+      li.textContent="No tasks yet — add one to track your pomodoros.";
+      taskList.appendChild(li);
+    }
+    tasks.forEach(t=>{
+      const li=document.createElement("li");
+      li.className="task"+(t.id===activeTaskId?" active":"")+(t.done?" done":"");
+      const cb=document.createElement("input");
+      cb.type="checkbox"; cb.className="check"; cb.checked=t.done; cb.title="Mark done";
+      cb.onchange=()=>{ t.done=cb.checked; saveTasks(); renderTasks(); };
+      const name=document.createElement("span");
+      name.className="tname"; name.textContent=t.name; name.title="Select as active task";
+      name.onclick=()=>{ activeTaskId=t.id; saveTasks(); renderTasks(); };
+      const p=document.createElement("span");
+      p.className="pomos"; p.textContent="🍅 "+t.pomos;
+      const del=document.createElement("button");
+      del.className="del"; del.innerHTML="✕"; del.title="Delete";
+      del.onclick=()=>{ tasks=tasks.filter(x=>x.id!==t.id); if(activeTaskId===t.id)activeTaskId=tasks[0]?tasks[0].id:null; saveTasks(); renderTasks(); };
+      li.append(cb,name,p,del);
+      taskList.appendChild(li);
+    });
+    const active=tasks.find(t=>t.id===activeTaskId);
+    activeTaskLabel.innerHTML = active? "Working on: <b>"+escapeHtml(active.name)+"</b>" : "No task selected";
+    const doneC=tasks.filter(t=>t.done).length;
+    $("#taskSummary").textContent = tasks.length? doneC+"/"+tasks.length+" done" : "";
+  }
+  function escapeHtml(s){ return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+  // ---------- UI helpers ----------
+  let toastTimer=null;
+  function showToast(msg){
+    toast.textContent=msg; toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);
+  }
+  function updateSoundBtn(){ soundBtn.textContent=settings.sound?"🔊":"🔇"; $("#soundToggle").checked=settings.sound; }
+
+  // ---------- Events ----------
+  startBtn.onclick=toggle;
+  $("#resetBtn").onclick=reset;
+  $("#skipBtn").onclick=skip;
+  document.querySelectorAll(".mode-btn").forEach(b=>{
+    b.onclick=()=>setMode(b.dataset.mode,true);
+  });
+
+  function readSettings(){
+    const clamp=(v,min,max,def)=>{ v=parseInt(v,10); return isNaN(v)?def:Math.min(max,Math.max(min,v)); };
+    settings.work=clamp($("#workLen").value,1,120,25);
+    settings.short=clamp($("#shortLen").value,1,60,5);
+    settings.long=clamp($("#longLen").value,1,60,15);
+    settings.autoStart=$("#autoStart").checked;
+    settings.sound=$("#soundToggle").checked;
+    LS.set("pf_settings",settings);
+    if(!running){ total=durationFor(mode); remaining=total; render(); }
+    updateSoundBtn();
+  }
+  ["workLen","shortLen","longLen"].forEach(id=>$("#"+id).addEventListener("change",readSettings));
+  $("#autoStart").addEventListener("change",readSettings);
+  $("#soundToggle").addEventListener("change",readSettings);
+
+  $("#addTaskBtn").onclick=()=>{ addTask(taskInput.value); taskInput.value=""; taskInput.focus(); };
+  taskInput.addEventListener("keydown",e=>{ if(e.key==="Enter"){ addTask(taskInput.value); taskInput.value=""; } });
+
+  soundBtn.onclick=()=>{ settings.sound=!settings.sound; LS.set("pf_settings",settings); updateSoundBtn(); showToast(settings.sound?"Sound on":"Sound off"); };
+
+  $("#helpBtn").onclick=()=>overlay.classList.add("show");
+  $("#helpClose").onclick=()=>overlay.classList.remove("show");
+  overlay.addEventListener("click",e=>{ if(e.target===overlay) overlay.classList.remove("show"); });
+
+  // ---------- Keyboard ----------
+  document.addEventListener("keydown",e=>{
+    const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if(e.key==="Escape"){ overlay.classList.remove("show"); return; }
+    if(typing) return;
+    switch(e.key){
+      case " ": e.preventDefault(); toggle(); break;
+      case "r": case "R": reset(); break;
+      case "n": case "N": skip(); break;
+      case "1": setMode("work",true); break;
+      case "2": setMode("short",true); break;
+      case "3": setMode("long",true); break;
+      case "t": case "T": e.preventDefault(); taskInput.focus(); break;
+      case "m": case "M": soundBtn.click(); break;
+      case "?": overlay.classList.toggle("show"); break;
+    }
+  });
+
+  // ---------- Init ----------
+  $("#workLen").value=settings.work;
+  $("#shortLen").value=settings.short;
+  $("#longLen").value=settings.long;
+  $("#autoStart").checked=settings.autoStart;
+  updateSoundBtn();
+  setMode("work",true);
+  renderTasks();
+  renderStats();
+})();
+</script>
+</body>
+</html>

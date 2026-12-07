@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mira Okafor — Product Designer</title>
+<style>
+  /* ============ RESET & TOKENS ============ */
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0e0d12;
+    --bg-soft: #17161f;
+    --card: #1d1c27;
+    --ink: #f2f0ea;
+    --ink-dim: #a8a4b4;
+    --accent: #ff7a59;
+    --accent-2: #8b7cf6;
+    --accent-3: #4fd1c5;
+    --line: rgba(255,255,255,.09);
+    --radius: 18px;
+    --font: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  img, svg { display: block; max-width: 100%; }
+  button { font-family: inherit; cursor: pointer; }
+
+  .wrap { width: min(1180px, 92%); margin-inline: auto; }
+  section { padding: 96px 0; }
+
+  h2.section-title {
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    letter-spacing: -0.02em;
+    margin-bottom: .4rem;
+  }
+  .kicker {
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    font-size: .78rem;
+    font-weight: 600;
+    margin-bottom: .6rem;
+  }
+  .section-sub { color: var(--ink-dim); max-width: 56ch; margin-bottom: 3rem; }
+
+  /* ============ NAV ============ */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: rgba(14,13,18,.72);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0;
+  }
+  .logo { font-weight: 700; letter-spacing: -0.02em; font-size: 1.05rem; text-decoration: none; color: var(--ink); }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 26px; list-style: none; }
+  .nav-links a {
+    color: var(--ink-dim); text-decoration: none; font-size: .9rem;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-cta {
+    background: var(--accent); color: #1a0d08; border: none;
+    padding: 9px 18px; border-radius: 999px; font-weight: 600; font-size: .85rem;
+    text-decoration: none; transition: transform .2s, box-shadow .2s;
+  }
+  .nav-cta:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,122,89,.35); }
+
+  /* ============ HERO ============ */
+  .hero {
+    min-height: 100svh;
+    display: flex; align-items: center;
+    position: relative;
+    padding-top: 80px;
+    overflow: hidden;
+  }
+  .hero-blob {
+    position: absolute; border-radius: 50%; filter: blur(90px); opacity: .5; pointer-events: none;
+  }
+  .blob-1 { width: 480px; height: 480px; background: var(--accent-2); top: -120px; right: -100px; animation: drift 14s ease-in-out infinite alternate; }
+  .blob-2 { width: 420px; height: 420px; background: var(--accent); bottom: -160px; left: -140px; opacity: .3; animation: drift 18s ease-in-out infinite alternate-reverse; }
+  @keyframes drift {
+    from { transform: translate(0,0) scale(1); }
+    to   { transform: translate(-40px, 30px) scale(1.15); }
+  }
+
+  .hero-inner { position: relative; z-index: 1; }
+  .hero .kicker { animation: riseIn .8s .1s both; }
+  .hero h1 {
+    font-size: clamp(2.6rem, 8vw, 5.6rem);
+    line-height: 1.03;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+    margin: .5rem 0 1.4rem;
+  }
+  .hero h1 .line { display: block; overflow: hidden; }
+  .hero h1 .line > span { display: inline-block; animation: riseIn .9s cubic-bezier(.2,.7,.2,1) both; }
+  .hero h1 .line:nth-child(1) > span { animation-delay: .25s; }
+  .hero h1 .line:nth-child(2) > span { animation-delay: .4s; }
+
+  .rotator {
+    display: inline-flex; align-items: baseline; gap: .3ch;
+    color: var(--accent);
+    min-width: 7ch;
+  }
+  .rotator .word {
+    display: inline-block;
+    animation: swapWord 8s infinite;
+    opacity: 0;
+    position: absolute;
+  }
+  @keyframes swapWord {
+    0%, 22%   { opacity: 1; transform: translateY(0); }
+    25%, 47%  { opacity: 0; transform: translateY(-14px); }
+    100%      { opacity: 0; transform: translateY(14px); }
+  }
+  /* Stagger three words across the 8s loop */
+  .rotator .word:nth-child(1) { animation-name: swapWord; }
+  .rotator .word:nth-child(2) { animation-delay: 2.66s; }
+  .rotator .word:nth-child(3) { animation-delay: 5.33s; }
+
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(110%); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero p.lede {
+    color: var(--ink-dim); max-width: 52ch; font-size: 1.05rem;
+    animation: fadeUp 1s .7s both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .hero-actions { display: flex; gap: 14px; margin-top: 2rem; flex-wrap: wrap; animation: fadeUp 1s .9s both; }
+  .btn {
+    padding: 13px 26px; border-radius: 999px; font-weight: 600; font-size: .95rem;
+    text-decoration: none; border: 1px solid transparent; transition: transform .2s, box-shadow .2s, background .2s;
+    display: inline-block;
+  }
+  .btn-primary { background: var(--accent); color: #1a0d08; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(255,122,89,.35); }
+  .btn-ghost { border-color: var(--line); color: var(--ink); }
+  .btn-ghost:hover { background: rgba(255,255,255,.06); }
+
+  .scroll-hint {
+    position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+    color: var(--ink-dim); font-size: .75rem; letter-spacing: .2em; text-transform: uppercase;
+    animation: bob 2.2s ease-in-out infinite;
+  }
+  @keyframes bob { 0%,100% { transform: translate(-50%,0); } 50% { transform: translate(-50%,8px); } }
+
+  /* ============ PROJECT GRID ============ */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    text-align: left;
+    color: var(--ink);
+    transition: transform .25s, box-shadow .25s, border-color .25s;
+    display: flex; flex-direction: column;
+    padding: 0;
+  }
+  .card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 44px rgba(0,0,0,.45);
+    border-color: rgba(255,255,255,.18);
+  }
+  .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .thumb { aspect-ratio: 16/10; width: 100%; }
+  .card-body { padding: 20px 22px 24px; }
+  .tag {
+    display: inline-block; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent-3); border: 1px solid rgba(79,209,197,.35);
+    padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .card h3 { font-size: 1.15rem; letter-spacing: -0.01em; margin-bottom: 6px; }
+  .card p { color: var(--ink-dim); font-size: .88rem; }
+  .card .open-hint {
+    margin-top: 14px; font-size: .8rem; color: var(--accent); font-weight: 600;
+  }
+
+  /* ============ MODAL ============ */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(8,7,12,.7);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; animation: fadeIn .25s both; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--bg-soft);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 22px;
+    max-width: 720px; width: 100%;
+    max-height: 88svh; overflow-y: auto;
+    animation: modalIn .3s cubic-bezier(.2,.8,.3,1.1) both;
+    position: relative;
+  }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(28px) scale(.97); } to { opacity: 1; transform: none; } }
+  .modal-hero { aspect-ratio: 16/7; width: 100%; }
+  .modal-content { padding: 28px 32px 36px; }
+  .modal-content h3 { font-size: 1.6rem; letter-spacing: -0.02em; margin: .4rem 0 .8rem; }
+  .modal-content p { color: var(--ink-dim); margin-bottom: 1rem; }
+  .modal-meta { display: flex; gap: 26px; flex-wrap: wrap; margin: 1.4rem 0; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .modal-meta div strong { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--accent-3); margin-bottom: 2px; }
+  .modal-close {
+    position: absolute; top: 14px; right: 14px;
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.2);
+    color: var(--ink); font-size: 1.1rem; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal-close:hover { background: rgba(255,255,255,.15); }
+
+  /* ============ ABOUT / TIMELINE ============ */
+  .about-layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 60px; align-items: start; }
+  .portrait-frame {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 24px; position: sticky; top: 100px;
+  }
+  .about-text p { color: var(--ink-dim); margin-bottom: 1rem; }
+  .skills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1.4rem; }
+  .skill {
+    font-size: .78rem; padding: 6px 14px; border-radius: 999px;
+    background: rgba(139,124,246,.12); border: 1px solid rgba(139,124,246,.3);
+    color: #c4bbfa;
+  }
+
+  .timeline { position: relative; margin-top: 40px; padding-left: 28px; }
+  .timeline::before {
+    content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px;
+    width: 2px; background: linear-gradient(var(--accent), var(--accent-2));
+    border-radius: 2px;
+  }
+  .t-item { position: relative; padding-bottom: 34px; }
+  .t-item:last-child { padding-bottom: 0; }
+  .t-item::before {
+    content: ""; position: absolute; left: -26px; top: 6px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--bg); border: 3px solid var(--accent);
+  }
+  .t-item .year { font-size: .78rem; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+  .t-item h4 { font-size: 1.02rem; margin: 2px 0 4px; }
+  .t-item p { color: var(--ink-dim); font-size: .88rem; }
+
+  /* ============ TESTIMONIALS ============ */
+  .carousel { position: relative; max-width: 780px; margin-inline: auto; }
+  .slides { position: relative; overflow: hidden; border-radius: var(--radius); }
+  .slide {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 44px 48px;
+    display: none;
+  }
+  .slide.active { display: block; animation: slideIn .5s both; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+  .quote-mark { font-size: 3rem; line-height: 1; color: var(--accent); font-family: Georgia, serif; }
+  .slide blockquote { font-size: 1.15rem; margin: .6rem 0 1.6rem; letter-spacing: -0.01em; }
+  .who { display: flex; align-items: center; gap: 14px; }
+  .avatar {
+    width: 48px; height: 48px; border-radius: 50%; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #14121a; font-size: .95rem;
+  }
+  .who strong { display: block; font-size: .95rem; }
+  .who span { color: var(--ink-dim); font-size: .82rem; }
+
+  .carousel-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 24px; }
+  .c-btn {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: transparent; border: 1px solid var(--line); color: var(--ink);
+    font-size: 1.05rem; transition: background .2s;
+  }
+  .c-btn:hover { background: rgba(255,255,255,.08); }
+  .dots { display: flex; gap: 8px; }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%; border: none;
+    background: rgba(255,255,255,.22); transition: background .2s, transform .2s; padding: 0;
+  }
+  .dot.active { background: var(--accent); transform: scale(1.3); }
+
+  /* ============ CONTACT ============ */
+  .contact-layout { display: grid; grid-template-columns: 1fr 1.3fr; gap: 60px; align-items: start; }
+  .contact-info p { color: var(--ink-dim); margin-bottom: 1.2rem; }
+  .contact-line { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; color: var(--ink-dim); font-size: .92rem; }
+  .contact-line svg { flex: none; }
+
+  form {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 32px;
+    position: relative;
+  }
+  .field { margin-bottom: 20px; }
+  .field label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 12px 14px;
+    background: var(--bg-soft); border: 1px solid var(--line);
+    border-radius: 10px; color: var(--ink); font-family: inherit; font-size: .95rem;
+    transition: border-color .2s;
+  }
+  .field textarea { resize: vertical; min-height: 120px; }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .field.invalid input, .field.invalid textarea, .field.invalid select { border-color: #ff5470; }
+  .err {
+    color: #ff5470; font-size: .78rem; margin-top: 5px; display: none;
+  }
+  .field.invalid .err { display: block; }
+
+  .form-success {
+    position: absolute; inset: 0; border-radius: var(--radius);
+    background: var(--card);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 32px; gap: 12px;
+  }
+  .form-success.show { display: flex; animation: fadeIn .4s both; }
+  .check-ring {
+    width: 74px; height: 74px; border-radius: 50%;
+    border: 3px solid var(--accent-3);
+    display: flex; align-items: center; justify-content: center;
+    animation: popIn .5s cubic-bezier(.2,.8,.3,1.4) both;
+  }
+  @keyframes popIn { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 32px 0; text-align: center;
+    color: var(--ink-dim); font-size: .85rem;
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .about-layout, .contact-layout { grid-template-columns: 1fr; gap: 40px; }
+    .portrait-frame { position: static; }
+  }
+  @media (max-width: 640px) {
+    section { padding: 64px 0; }
+    .grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .slide { padding: 30px 24px; }
+    .modal-content { padding: 22px 20px 28px; }
+    form { padding: 24px 18px; }
+    .hero { padding-top: 70px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<nav>
+  <div class="wrap nav-inner">
+    <a class="logo" href="#top">mira<span>.</span>okafor</a>
+    <ul class="nav-links">
+      <li><a href="#work">Work</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#testimonials">Words</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <a class="nav-cta" href="#contact">Hire me</a>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero" id="top">
+  <div class="hero-blob blob-1"></div>
+  <div class="hero-blob blob-2"></div>
+  <div class="wrap hero-inner">
+    <p class="kicker">Product Designer · Lagos → London</p>
+    <h1>
+      <span class="line"><span>I design</span></span>
+      <span class="line"><span>
+        <span class="rotator" aria-live="off">
+          <span class="word">calm fintech.</span>
+          <span class="word">kind health tech.</span>
+          <span class="word">honest software.</span>
+        </span>
+      </span></span>
+    </h1>
+    <p class="lede">
+      Mira Okafor is a product designer with 9 years of experience turning tangled
+      complexity into interfaces people trust — from banking apps used by 4M people
+      to clinical tools that reduce nurse burnout.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#work">View case studies</a>
+      <a class="btn btn-ghost" href="#contact">Start a project</a>
+    </div>
+  </div>
+  <div class="scroll-hint">Scroll ↓</div>
+</header>
+
+<main>
+<!-- ============ WORK ============ -->
+<section id="work">
+  <div class="wrap">
+    <p class="kicker">Selected Work</p>
+    <h2 class="section-title">Six projects, six problems worth solving.</h2>
+    <p class="section-sub">Click any card to open the full case study — context, process, and outcome.</p>
+    <div class="grid" id="projectGrid"><!-- cards injected by JS --></div>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section id="about" style="background: var(--bg-soft);">
+  <div class="wrap">
+    <p class="kicker">About</p>
+    <h2 class="section-title">Designer, researcher, reluctant typographer.</h2>
+    <div class="about-layout" style="margin-top: 40px;">
+      <div class="portrait-frame">
+        <!-- Stylised CSS/SVG portrait -->
+        <svg viewBox="0 0 300 340" role="img" aria-label="Abstract portrait illustration of Mira Okafor">
+          <rect width="300" height="340" rx="14" fill="#232130"/>
+          <circle cx="150" cy="128" r="62" fill="#8b7cf6"/>
+          <path d="M150 66 a62 62 0 0 1 0 124 z" fill="#6a5ae0"/>
+          <circle cx="150" cy="118" r="40" fill="#f2f0ea"/>
+          <path d="M110 118 a40 40 0 0 1 80 0" fill="#3a2f2a"/>
+          <ellipse cx="150" cy="130" rx="34" ry="36" fill="#e8b892"/>
+          <path d="M114 112 q4 -34 36 -34 q32 0 36 34 q-10 -16 -36 -16 q-26 0 -36 16z" fill="#241c18"/>
+          <circle cx="138" cy="128" r="3.4" fill="#241c18"/>
+          <circle cx="162" cy="128" r="3.4" fill="#241c18"/>
+          <path d="M142 146 q8 6 16 0" stroke="#241c18" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M84 340 q0 -92 66 -92 q66 0 66 92 z" fill="#ff7a59"/>
+          <path d="M84 340 q0 -92 66 -92 l0 92 z" fill="#e8653f"/>
+          <circle cx="252" cy="60" r="10" fill="#4fd1c5"/>
+          <circle cx="42" cy="250" r="7" fill="#ff7a59" opacity=".7"/>
+        </svg>
+        <p style="color:var(--ink-dim); font-size:.85rem; margin-top:14px;">
+          "Good design disappears. Great design feels like it was always there."
+        </p>
+      </div>
+      <div class="about-text">
+        <p>I started out as a civil engineer, sketching interfaces on the train to site visits because the internal tools I was given were unusable. Eight years later I've never looked back — I still bring the engineer's obsession with clarity to every project.</p>
+        <p>I work end-to-end: discovery interviews, information architecture, prototyping, design systems, and shipping alongside engineers. I believe the best design work happens in the open, with data and doubt on the table.</p>
+        <div class="skills">
+          <span class="skill">Design Systems</span><span class="skill">User Research</span>
+          <span class="skill">Prototyping</span><span class="skill">Accessibility</span>
+          <span class="skill">Data Viz</span><span class="skill">Service Design</span>
+          <span class="skill">Motion</span>
+        </div>
+        <div class="timeline" aria-label="Career timeline">
+          <div class="t-item"><span class="year">2024 —</span><h4>Independent Design Partner</h4><p>Advising fintech and health startups on product strategy and design systems.</p></div>
+          <div class="t-item"><span class="year">2021–2024</span><h4>Head of Design, Koko Bank</h4><p>Grew a team of 6; shipped a redesign that lifted task completion 31%.</p></div>
+          <div class="t-item"><span class="year">2018–2021</span><h4>Senior Product Designer, Wellpath Health</h4><p>Redesigned clinical scheduling tools used in 120 hospitals.</p></div>
+          <div class="t-item"><span class="year">2015–2018</span><h4>Product Designer, Studio Anvil</h4><p>Agency life: 20+ client projects across mobility, retail, and civic tech.</p></div>
+          <div class="t-item"><span class="year">2013–2015</span><h4>Civil Engineer, Bridge & Co.</h4><p>Where it all began — and where the sketching habit was born.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TESTIMONIALS ============ -->
+<section id="testimonials">
+  <div class="wrap">
+    <p class="kicker">Kind Words</p>
+    <h2 class="section-title">What clients say.</h2>
+    <p class="section-sub">Three of the many people I've been lucky to work with.</p>
+    <div class="carousel">
+      <div class="slides" id="slides">
+        <div class="slide active">
+          <div class="quote-mark">"</div>
+          <blockquote>Mira rebuilt our onboarding in eight weeks and our drop-off halved. She asks the questions other designers were afraid to ask — and then backs the answers with research.</blockquote>
+          <div class="who">
+            <div class="avatar" style="background:#ff7a59;">TA</div>
+            <div><strong>Tolu Adeyemi</strong><span>VP Product, Koko Bank</span></div>
+          </div>
+        </div>
+        <div class="slide">
+          <div class="quote-mark">"</div>
+          <blockquote>Working with Mira on our scheduling suite felt like watching someone translate between two languages — clinicians and engineers — until both finally understood each other.</blockquote>
+          <div class="who">
+            <div class="avatar" style="background:#8b7cf6;">SR</div>
+            <div><strong>Sarah Renner</strong><span>CTO, Wellpath Health</span></div>
+          </div>
+        </div>
+        <div class="slide">
+          <div class="quote-mark">"</div>
+          <blockquote>She left our team a design system we still use three years later. That's the highest praise I can give: Mira designs for longevity, not for the portfolio.</blockquote>
+          <div class="who">
+            <div class="avatar" style="background:#4fd1c5;">DM</div>
+            <div><strong>Daniel Mensah</strong><span>Founder, Ledger Lane</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="carousel-nav">
+        <button class="c-btn" id="prevBtn" aria-label="Previous testimonial">←</button>
+        <div class="dots" id="dots"></div>
+        <button class="c-btn" id="nextBtn" aria-label="Next testimonial">→</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACT ============ -->
+<section id="contact" style="background: var(--bg-soft);">
+  <div class="wrap">
+    <p class="kicker">Contact</p>
+    <h2 class="section-title">Let's make something honest.</h2>
+    <p class="section-sub">Booking advisory and project work from next quarter. Tell me what you're building.</p>
+    <div class="contact-layout">
+      <div class="contact-info">
+        <p>I reply to every serious enquiry within two working days. If we're not the right fit, I'll tell you — and point you toward someone who is.</p>
+        <div class="contact-line">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff7a59" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          hello@miraokafor.design
+        </div>
+        <div class="contact-line">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff7a59" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          London, UK (GMT/BST)
+        </div>
+        <div class="contact-line">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff7a59" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          Typical engagement: 6–12 weeks
+        </div>
+      </div>
+      <form id="contactForm" novalidate>
+        <div class="field" id="f-name">
+          <label for="name">Your name</label>
+          <input type="text" id="name" name="name" autocomplete="name" placeholder="Ada Lovelace">
+          <p class="err">Please enter your name (at least 2 characters).</p>
+        </div>
+        <div class="field" id="f-email">
+          <label for="email">Email address</label>
+          <input type="email" id="email" name="email" autocomplete="email" placeholder="ada@example.com">
+          <p class="err">Please enter a valid email address.</p>
+        </div>
+        <div class="field" id="f-type">
+          <label for="ptype">Project type</label>
+          <select id="ptype" name="ptype">
+            <option value="">Choose one…</option>
+            <option>Full product design</option>
+            <option>Design system</option>
+            <option>Audit / advisory</option>
+            <option>Something else</option>
+          </select>
+          <p class="err">Please choose a project type.</p>
+        </div>
+        <div class="field" id="f-msg">
+          <label for="message">What are you building?</label>
+          <textarea id="message" name="message" placeholder="A sentence or two is plenty to start."></textarea>
+          <p class="err">Please write a short message (at least 10 characters).</p>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Send enquiry</button>
+        <div class="form-success" id="formSuccess" role="status">
+          <div class="check-ring">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#4fd1c5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>
+          </div>
+          <h3 style="letter-spacing:-.01em;">Message sent!</h3>
+          <p style="color:var(--ink-dim); font-size:.9rem;">Thanks — Mira will reply within two working days.</p>
+          <button type="button" class="btn btn-ghost" id="resetForm" style="margin-top:8px;">Send another</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">© 2025 Mira Okafor · Designed &amp; built with plain HTML, CSS and JS · No trackers, no cookies, offline-friendly.</div>
+</footer>
+
+<!-- ============ MODAL ============ -->
+<div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <button class="modal-close" id="modalClose" aria-label="Close case study">✕</button>
+    <svg class="modal-hero" id="modalHero" viewBox="0 0 16 7" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="modal-content">
+      <span class="tag" id="modalTag"></span>
+      <h3 id="modalTitle"></h3>
+      <p id="modalBody1"></p>
+      <p id="modalBody2"></p>
+      <div class="modal-meta">
+        <div><strong>Role</strong><span id="modalRole"></span></div>
+        <div><strong>Timeline</strong><span id="modalTime"></span></div>
+        <div><strong>Outcome</strong><span id="modalOutcome"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============ PROJECT DATA ============ */
+  var projects = [
+    {
+      title: "Koko Bank — Onboarding Rebuild", tag: "Fintech",
+      blurb: "Cutting account-opening time from 22 minutes to under 6.",
+      role: "Lead product designer", time: "10 weeks, 2023",
+      outcome: "−73% drop-off",
+      c1: "#8b7cf6", c2: "#4fd1c5",
+      p1: "Koko's onboarding asked new users for 41 data points before they could see their first screen. We ran 24 shadowing sessions, discovered users abandoned at two specific KYC steps, and rebuilt the flow around progressive disclosure — one question per screen, plain language, honest progress.",
+      p2: "The redesign shipped across iOS, Android, and web with a shared component library. Account opening fell from 22 minutes to 5 minutes 40 seconds, and support tickets about 'stuck verification' dropped to near zero."
+    },
+    {
+      title: "Wellpath — Clinical Scheduling", tag: "Health tech",
+      blurb: "A rostering tool nurses actually enjoy using.",
+      role: "Senior product designer", time: "14 months, 2019–2021",
+      outcome: "31% less admin time",
+      c1: "#ff7a59", c2: "#ffd166",
+      p1: "Nurses were copy-pasting rosters between three systems and a spreadsheet, working unpaid overtime to fix the errors. I embedded with ward teams for two months, mapped the real workflow (nothing like the official one), and designed a drag-to-assign roster with conflict warnings and shift-swap requests built in.",
+      p2: "Rolled out across 120 hospitals. Self-reported admin time dropped 31%, and the shift-swap feature quietly became the most-used function in the product — proof that designing for dignity works."
+    },
+    {
+      title: "Ledger Lane — Design System", tag: "Design systems",
+      blurb: "One source of truth for a 40-person product org.",
+      role: "Systems designer & doc writer", time: "6 months, 2022",
+      outcome: "Design debt −60%",
+      c1: "#4fd1c5", c2: "#8b7cf6",
+      p1: "Ledger Lane had six products and six slightly different button components. We audited 340 screens, consolidated patterns, and built a token-based system with Figma libraries and documentation written like a friendly handbook, not a legal contract.",
+      p2: "Adoption reached 94% of surfaces within a year. New feature design time fell by roughly 40%, and the accessibility audit went from three pages of violations to none."
+    },
+    {
+      title: "Tideway — Civic Transit App", tag: "Civic tech",
+      blurb: "Making bus arrivals feel certain instead of hopeful.",
+      role: "Pro bono design lead", time: "8 weeks, 2020",
+      outcome: "4.8★ store rating",
+      c1: "#ff7a59", c2: "#8b7cf6",
+      p1: "A city transit authority had an app with real-time data but no trust in it. The core insight from interviews: people didn't want speed, they wanted honesty. We redesigned around a confidence indicator — showing not just when the bus arrives, but how sure the prediction is and why.",
+      p2: "Post-launch, the app moved from 2.9 to 4.8 stars, and the authority began showing 'confidence-weighted' arrival data on physical stop screens too — a design pattern that spread beyond our original brief."
+    },
+    {
+      title: "Harvest — Smallholder Finance", tag: "Impact",
+      blurb: "Savings tools designed for patchy connectivity.",
+      role: "Research & design", time: "5 months, 2021",
+      outcome: "3× savings retention",
+      c1: "#8b7cf6", c2: "#ff7a59",
+      p1: "Fieldwork across two regions showed the real problem wasn't literacy — it was that every existing app assumed a permanent connection and a private phone. We designed an SMS-first savings protocol with an offline-caching companion app, and tested it with 200 users on 2G networks.",
+      p2: "Twelve months post-launch, six-month savings retention tripled versus the control group. The design earned a mention at the GSMA Innovation Forum, and every screen works without a single pixel of loading spinner."
+    },
+    {
+      title: "Mono — Audio Editor for Radio", tag: "Pro tool",
+      blurb: "Keyboard-first editing for newsroom deadlines.",
+      role: "Product designer", time: "7 months, 2018",
+      outcome: "Edit time halved",
+      c1: "#4fd1c5", c2: "#ffd166",
+      p1: "Radio editors work under brutal deadlines with mouse-driven tools that fight them. We watched twelve editors at work and found 80% of their time was spent hunting for buttons. The redesign put everything on the keyboard: a waveform canvas with nudge-based trimming, named ranges, and an undo history you can scrub through.",
+      p2: "Average edit time for a two-minute segment fell from 34 minutes to 16. The feature editors loved most — the scubbable undo — was cheap to build and impossible to forget once used."
+    }
+  ];
+
+  /* ============ BUILD PROJECT CARDS ============ */
+  function thumbSVG(p, tall) {
+    var id = "g" + Math.random().toString(36).slice(2, 8);
+    var h = tall ? 10 : 6.25; // keep aspect ratio via viewBox scaling
+    return '<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="' + p.c1 + '"/><stop offset="1" stop-color="' + p.c2 + '"/>' +
+      '</linearGradient></defs>' +
+      '<rect width="400" height="250" fill="url(#' + id + ')"/>' +
+      '<circle cx="330" cy="55" r="70" fill="rgba(255,255,255,.14)"/>' +
+      '<circle cx="60" cy="210" r="45" fill="rgba(0,0,0,.14)"/>' +
+      '<rect x="46" y="98" width="150" height="14" rx="7" fill="rgba(255,255,255,.55)"/>' +
+      '<rect x="46" y="124" width="100" height="14" rx="7" fill="rgba(255,255,255,.35)"/>' +
+      '<rect x="46" y="150" width="126" height="14" rx="7" fill="rgba(255,255,255,.22)"/>' +
+      '</svg>';
+  }
+
+  var grid = document.getElementById("projectGrid");
+  projects.forEach(function (p, i) {
+    var btn = document.createElement("button");
+    btn.className = "card";
+    btn.setAttribute("data-index", i);
+    btn.setAttribute("aria-haspopup", "dialog");
+    btn.innerHTML =
+      '<div class="thumb">' + thumbSVG(p) + '</div>' +
+      '<div class="card-body">' +
+      '<span class="tag">' + p.tag + '</span>' +
+      '<h3>' + p.title + '</h3>' +
+      '<p>' + p.blurb + '</p>' +
+      '<span class="open-hint">Read case study →</span>' +
+      '</div>';
+    btn.addEventListener("click", function () { openModal(i); });
+    grid.appendChild(btn);
+  });
+
+  /* ============ MODAL ============ */
+  var overlay = document.getElementById("modalOverlay");
+  var lastFocused = null;
+
+  function openModal(i) {
+    var p = projects[i];
+    lastFocused = document.activeElement;
+    document.getElementById("modalTag").textContent = p.tag;
+    document.getElementById("modalTitle").textContent = p.title;
+    document.getElementById("modalBody1").textContent = p.p1;
+    document.getElementById("modalBody2").textContent = p.p2;
+    document.getElementById("modalRole").textContent = p.role;
+    document.getElementById("modalTime").textContent = p.time;
+    document.getElementById("modalOutcome").textContent = p.outcome;
+    // Wide hero variant of the thumbnail
+    var svg = document.getElementById("modalHero");
+    svg.setAttribute("viewBox", "0 0 400 175");
+    svg.innerHTML =
+      '<rect width="400" height="175" fill="' + p.c1 + '"/>' +
+      '<circle cx="340" cy="40" r="80" fill="rgba(255,255,255,.15)"/>' +
+      '<circle cx="50" cy="150" r="55" fill="rgba(0,0,0,.15)"/>' +
+      '<circle cx="200" cy="87" r="34" fill="' + p.c2 + '" opacity=".85"/>';
+    overlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+    document.getElementById("modalClose").focus();
+  }
+
+  function closeModal() {
+    overlay.classList.remove("open");
+    document.body.style.overflow = "";
+    if (lastFocused && lastFocused.focus) lastFocused.focus();
+  }
+
+  document.getElementById("modalClose").addEventListener("click", closeModal);
+  overlay.addEventListener("click", function (e) {
+    if (e.target === overlay) closeModal();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && overlay.classList.contains("open")) closeModal();
+  });
+
+  /* ============ TESTIMONIAL CAROUSEL ============ */
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var dotsWrap = document.getElementById("dots");
+  var current = 0;
+  var timer = null;
+
+  slides.forEach(function (_, i) {
+    var d = document.createElement("button");
+    d.className = "dot" + (i === 0 ? " active" : "");
+    d.setAttribute("aria-label", "Go to testimonial " + (i + 1));
+    d.addEventListener("click", function () { goTo(i); restartAuto(); });
+    dotsWrap.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+
+  function goTo(i) {
+    slides[current].classList.remove("active");
+    dots[current].classList.remove("active");
+    current = (i + slides.length) % slides.length;
+    slides[current].classList.add("active");
+    dots[current].classList.add("active");
+  }
+  function restartAuto() {
+    if (timer) clearInterval(timer);
+    timer = setInterval(function () { goTo(current + 1); }, 6000);
+  }
+  document.getElementById("prevBtn").addEventListener("click", function () { goTo(current - 1); restartAuto(); });
+  document.getElementById("nextBtn").addEventListener("click", function () { goTo(current + 1); restartAuto(); });
+  restartAuto();
+
+  /* ============ CONTACT FORM VALIDATION ============ */
+  var form = document.getElementById("contactForm");
+  var success = document.getElementById("formSuccess");
+
+  function setValid(fieldId, ok) {
+    document.getElementById(fieldId).classList.toggle("invalid", !ok);
+    return ok;
+  }
+  function validEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+  }
+
+  function validateAll() {
+    var ok = true;
+    ok = setValid("f-name", document.getElementById("name").value.trim().length >= 2) && ok;
+    ok = setValid("f-email", validEmail(document.getElementById("email").value)) && ok;
+    ok = setValid("f-type", document.getElementById("ptype").value !== "") && ok;
+    ok = setValid("f-msg", document.getElementById("message").value.trim().length >= 10) && ok;
+    return ok;
+  }
+
+  // Clear errors as the user fixes fields
+  ["name", "email", "ptype", "message"].forEach(function (id) {
+    var el = document.getElementById(id);
+    var fieldId = "f-" + (id === "ptype" ? "type" : id === "message" ? "msg" : id);
+    el.addEventListener("input", function () {
+      document.getElementById(fieldId).classList.remove("invalid");
+    });
+    el.addEventListener("change", function () {
+      document.getElementById(fieldId).classList.remove("invalid");
+    });
+  });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (validateAll()) {
+      success.classList.add("show");
+    } else {
+      var firstBad = form.querySelector(".field.invalid input, .field.invalid textarea, .field.invalid select");
+      if (firstBad) firstBad.focus();
+    }
+  });
+
+  document.getElementById("resetForm").addEventListener("click", function () {
+    form.reset();
+    success.classList.remove("show");
+    ["f-name", "f-email", "f-type", "f-msg"].forEach(function (id) {
+      document.getElementById(id).classList.remove("invalid");
+    });
+  });
+})();
+</script>
+</body>
+</html>

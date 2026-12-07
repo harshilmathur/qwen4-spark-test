@@ -1,0 +1,102 @@
+{
+ "analytics_dashboard": {
+  "bytes": 29267,
+  "lines": 545,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 15497
+ },
+ "checkout_flow": {
+  "bytes": 36771,
+  "lines": 912,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 18537
+ },
+ "data_story": {
+  "bytes": 39494,
+  "lines": 825,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 15347
+ },
+ "kanban": {
+  "bytes": 31644,
+  "lines": 835,
+  "console_errors": [
+   "Uncaught TypeError: (c.labelIds || []).forEach is not a function"
+  ],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 19301
+ },
+ "markdown_editor": {
+  "bytes": 26853,
+  "lines": 634,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 15601
+ },
+ "pomodoro": {
+  "bytes": 27026,
+  "lines": 775,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 14302
+ },
+ "portfolio": {
+  "bytes": 38296,
+  "lines": 830,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 11367
+ },
+ "pricing_calculator": {
+  "bytes": 21525,
+  "lines": 493,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 11156
+ },
+ "saas_landing": {
+  "bytes": 44216,
+  "lines": 797,
+  "console_errors": [
+   "Error: <svg> attribute height: Expected length, \"auto\"."
+  ],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 3391
+ },
+ "snake_game": {
+  "bytes": 23694,
+  "lines": 657,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 14768
+ },
+ "solar_system": {
+  "bytes": 17627,
+  "lines": 442,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 13169
+ },
+ "weather_app": {
+  "bytes": 25784,
+  "lines": 499,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 14821
+ }
+}

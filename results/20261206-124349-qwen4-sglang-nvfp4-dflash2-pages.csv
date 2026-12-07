@@ -1,0 +1,13 @@
+ts,engine,model,token_source,page,ok,ttft_s,wall_s,in_tokens,out_tokens,reasoning_tokens,decode_tok_s,html_bytes,detail
+2026-12-06T12:09:36+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,analytics_dashboard,1,0.172,150.12,198,12409,1440,82.8,29268,
+2026-12-06T12:41:53+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,checkout_flow,1,0.167,115.88,193,12140,114,104.9,36771,
+2026-12-06T12:36:19+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,data_story,1,0.164,333.73,195,24416,10521,73.2,39494,
+2026-12-06T12:12:06+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,kanban,1,0.166,233.75,170,17553,7519,75.1,31645,
+2026-12-06T12:25:22+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,markdown_editor,1,0.167,217.16,185,15936,6483,73.4,13225,
+2026-12-06T12:34:20+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,pomodoro,1,0.165,119.0,185,10729,1727,90.3,27026,
+2026-12-06T12:23:01+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,portfolio,1,0.163,140.28,179,13142,197,93.8,38297,
+2026-12-06T12:21:23+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,pricing_calculator,1,0.162,98.93,185,9018,1444,91.3,21526,
+2026-12-06T12:06:48+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,saas_landing,1,0.164,168.05,185,16070,146,95.7,44217,
+2026-12-06T12:16:00+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,snake_game,1,0.17,204.03,162,15536,6876,76.2,23695,
+2026-12-06T12:19:24+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,solar_system,1,0.173,118.59,171,9776,3110,82.6,17628,
+2026-12-06T12:28:59+00:00,qwen4-sglang-nvfp4-dflash2,qwen4-35b-a3b-nvfp4,usage,weather_app,1,0.181,321.53,188,23334,13155,72.6,25785,

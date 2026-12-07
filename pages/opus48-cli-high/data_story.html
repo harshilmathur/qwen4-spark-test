@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How a city of 2 million moves in a day</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --panel:#111726; --ink:#eef2ff; --muted:#9aa7c7;
+    --cyan:#22d3ee; --mag:#f472b6; --lime:#a3e635; --amber:#fbbf24;
+    --violet:#a78bfa; --grid:#1e2740;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6; overflow-x:hidden;
+  }
+
+  /* progress bar */
+  #progress{
+    position:fixed; top:0; left:0; height:4px; width:0%;
+    background:linear-gradient(90deg,var(--cyan),var(--mag));
+    z-index:100; transition:width .1s linear;
+    box-shadow:0 0 12px rgba(34,211,238,.6);
+  }
+  /* nav dots */
+  #dots{
+    position:fixed; right:18px; top:50%; transform:translateY(-50%);
+    z-index:90; display:flex; flex-direction:column; gap:14px;
+  }
+  #dots a{
+    width:11px; height:11px; border-radius:50%; border:1.5px solid var(--muted);
+    background:transparent; transition:all .3s; position:relative;
+  }
+  #dots a.active{background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 10px var(--cyan)}
+  #dots a span{
+    position:absolute; right:20px; top:50%; transform:translateY(-50%);
+    white-space:nowrap; font-size:12px; color:var(--muted);
+    opacity:0; pointer-events:none; transition:opacity .25s;
+    background:var(--panel); padding:3px 8px; border-radius:6px;
+  }
+  #dots a:hover span{opacity:1}
+
+  /* layout */
+  section{
+    min-height:100vh; display:flex; flex-direction:column;
+    justify-content:center; align-items:center; padding:60px 24px;
+    position:relative;
+  }
+  .wrap{width:100%; max-width:960px; margin:0 auto}
+  .kicker{
+    text-transform:uppercase; letter-spacing:.22em; font-size:12px;
+    color:var(--cyan); font-weight:700; margin-bottom:14px;
+  }
+  h1{font-size:clamp(34px,7vw,74px); line-height:1.05; font-weight:800; letter-spacing:-.02em}
+  h2{font-size:clamp(26px,4.5vw,44px); line-height:1.1; font-weight:800; margin-bottom:16px; letter-spacing:-.01em}
+  p.lead{font-size:clamp(16px,2.3vw,20px); color:var(--muted); max-width:640px}
+  .card{
+    background:var(--panel); border:1px solid var(--grid);
+    border-radius:18px; padding:26px; margin-top:28px;
+    box-shadow:0 20px 60px rgba(0,0,0,.35);
+  }
+  .fig-note{font-size:13px; color:var(--muted); margin-top:14px}
+
+  /* reveal animation */
+  .reveal{opacity:0; transform:translateY(34px); transition:opacity .8s ease, transform .8s ease}
+  .reveal.in{opacity:1; transform:none}
+
+  /* hero */
+  #hero{text-align:center; background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(34,211,238,.14), transparent),
+    radial-gradient(900px 500px at 80% 110%, rgba(244,114,182,.12), transparent);}
+  .scroll-hint{position:absolute; bottom:34px; left:50%; transform:translateX(-50%); color:var(--muted); font-size:13px}
+  .scroll-hint .mouse{
+    width:22px; height:34px; border:2px solid var(--muted); border-radius:12px;
+    margin:0 auto 8px; position:relative;
+  }
+  .scroll-hint .mouse:after{
+    content:""; position:absolute; left:50%; top:7px; width:3px; height:7px;
+    background:var(--muted); border-radius:2px; transform:translateX(-50%);
+    animation:wheel 1.4s infinite;
+  }
+  @keyframes wheel{0%{opacity:1;top:7px}70%{opacity:0;top:16px}100%{opacity:0}}
+
+  /* stat row */
+  .stats{display:flex; flex-wrap:wrap; gap:26px; margin-top:34px; justify-content:center}
+  .stat b{display:block; font-size:clamp(26px,4vw,38px); color:var(--cyan); font-weight:800}
+  .stat.m b{color:var(--mag)} .stat.l b{color:var(--lime)}
+  .stat span{font-size:13px; color:var(--muted)}
+
+  /* chart generic */
+  svg{display:block; width:100%; height:auto}
+  .axis text{fill:var(--muted); font-size:12px}
+  .axis line{stroke:var(--grid)}
+  .legend{display:flex; flex-wrap:wrap; gap:16px; margin-top:16px; font-size:13px; color:var(--muted)}
+  .legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+
+  /* mode bars */
+  .barrow{display:flex; align-items:center; gap:12px; margin:12px 0}
+  .barrow .lbl{width:70px; font-size:14px; flex:none}
+  .track{flex:1; background:#0b1120; border-radius:8px; height:26px; overflow:hidden; border:1px solid var(--grid)}
+  .fill{height:100%; width:0; border-radius:8px; transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+  .barrow .val{width:48px; text-align:right; font-variant-numeric:tabular-nums; font-size:14px; flex:none}
+
+  footer{padding:70px 24px; text-align:center; color:var(--muted); font-size:14px; border-top:1px solid var(--grid)}
+  @media (max-width:600px){
+    #dots{right:10px; gap:11px}
+    .card{padding:18px}
+    .stats{gap:18px}
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<nav id="dots">
+  <a href="#hero"><span>Start</span></a>
+  <a href="#pulse"><span>Daily pulse</span></a>
+  <a href="#modes"><span>Mode share</span></a>
+  <a href="#map"><span>The network</span></a>
+  <a href="#commute"><span>Commute times</span></a>
+  <a href="#end"><span>The takeaway</span></a>
+</nav>
+
+<!-- 1. HERO -->
+<section id="hero">
+  <div class="wrap">
+    <div class="kicker reveal">A day in motion</div>
+    <h1 class="reveal">How a city of<br>2&nbsp;million moves<br>in a day</h1>
+    <p class="lead reveal" style="margin:22px auto 0">Every morning a quiet city wakes, swells with movement, and settles again by night. Scroll to follow the rhythm of its trains, buses, bikes and feet &mdash; one hour, one journey at a time.</p>
+    <div class="stats reveal">
+      <div class="stat"><b>4.6M</b><span>trips each day</span></div>
+      <div class="stat m"><b>2.3</b><span>trips per person</span></div>
+      <div class="stat l"><b>31&nbsp;min</b><span>median commute</span></div>
+    </div>
+  </div>
+  <div class="scroll-hint"><div class="mouse"></div>scroll to begin</div>
+</section>
+
+<!-- 2. HOURLY RIDERSHIP -->
+<section id="pulse">
+  <div class="wrap">
+    <div class="kicker reveal">Section 01 &middot; The daily pulse</div>
+    <h2 class="reveal">The city breathes twice a day</h2>
+    <p class="lead reveal">Ridership isn&rsquo;t steady &mdash; it surges. A sharp inhale around 8&nbsp;AM carries workers inward, the network quietens at midday, then exhales again between 5 and 7&nbsp;PM as everyone heads home.</p>
+    <div class="card reveal">
+      <svg id="areaChart" viewBox="0 0 800 420" role="img" aria-label="Hourly ridership area chart"></svg>
+      <div class="fig-note">Figure 1 &mdash; Boardings per hour across all modes (thousands). Twin peaks mark the morning and evening rush.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. MODE SHARE -->
+<section id="modes">
+  <div class="wrap">
+    <div class="kicker reveal">Section 02 &middot; Mode share</div>
+    <h2 class="reveal">How those trips are made</h2>
+    <p class="lead reveal">The metro does the heavy lifting, but nearly a quarter of all journeys never touch a motor &mdash; people walk and cycle more than they drive alone.</p>
+    <div class="card reveal" id="barsCard">
+      <div class="barrow"><div class="lbl">Metro</div><div class="track"><div class="fill" data-v="38" style="background:var(--cyan)"></div></div><div class="val">38%</div></div>
+      <div class="barrow"><div class="lbl">Bus</div><div class="track"><div class="fill" data-v="24" style="background:var(--violet)"></div></div><div class="val">24%</div></div>
+      <div class="barrow"><div class="lbl">Walk</div><div class="track"><div class="fill" data-v="14" style="background:var(--lime)"></div></div><div class="val">14%</div></div>
+      <div class="barrow"><div class="lbl">Cycle</div><div class="track"><div class="fill" data-v="9" style="background:var(--amber)"></div></div><div class="val">9%</div></div>
+      <div class="barrow"><div class="lbl">Car</div><div class="track"><div class="fill" data-v="9" style="background:var(--mag)"></div></div><div class="val">9%</div></div>
+      <div class="barrow"><div class="lbl">Tram</div><div class="track"><div class="fill" data-v="6" style="background:#60a5fa"></div></div><div class="val">6%</div></div>
+      <div class="fig-note">Figure 2 &mdash; Share of all daily trips by main travel mode.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. NETWORK MAP -->
+<section id="map">
+  <div class="wrap">
+    <div class="kicker reveal">Section 03 &middot; The network</div>
+    <h2 class="reveal">Four lines, one living grid</h2>
+    <p class="lead reveal">Trains thread the city along four colour-coded lines, crossing at a central hub. Watch the lines draw themselves, then the services run.</p>
+    <div class="card reveal">
+      <svg id="netMap" viewBox="0 0 800 500" role="img" aria-label="Stylised animated metro map"></svg>
+      <div class="legend">
+        <span><i style="background:var(--cyan)"></i>North&ndash;South</span>
+        <span><i style="background:var(--mag)"></i>East&ndash;West</span>
+        <span><i style="background:var(--lime)"></i>Loop</span>
+        <span><i style="background:var(--amber)"></i>Airport</span>
+      </div>
+      <div class="fig-note">Figure 3 &mdash; Schematic network. Dots are interchange stations; moving pulses are live services.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. COMMUTE HISTOGRAM -->
+<section id="commute">
+  <div class="wrap">
+    <div class="kicker reveal">Section 04 &middot; Commute times</div>
+    <h2 class="reveal">Most journeys are shorter than you think</h2>
+    <p class="lead reveal">Half of all commuters are at their destination inside 30 minutes. A long tail of cross-city travellers pulls the average up &mdash; but the typical trip is brisk.</p>
+    <div class="card reveal">
+      <svg id="histChart" viewBox="0 0 800 420" role="img" aria-label="Commute time histogram"></svg>
+      <div class="fig-note">Figure 4 &mdash; Distribution of door-to-door commute times. Median shown in cyan.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. END -->
+<section id="end">
+  <div class="wrap" style="text-align:center">
+    <div class="kicker reveal">Section 05 &middot; The takeaway</div>
+    <h2 class="reveal" style="font-size:clamp(28px,5vw,52px)">A city is only as fast as its slowest hour</h2>
+    <p class="lead reveal" style="margin:0 auto">Smooth the peaks, shorten the tail, and nudge a few more trips onto two wheels and two feet &mdash; and 2&nbsp;million people arrive a little sooner, a little greener, every single day.</p>
+    <div class="stats reveal">
+      <div class="stat"><b>+12%</b><span>peak capacity headroom</span></div>
+      <div class="stat m"><b>&minus;6&nbsp;min</b><span>if peaks flatten 15%</span></div>
+      <div class="stat l"><b>23%</b><span>trips car-free today</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Data is illustrative, modelled for a representative 2-million-person city.<br>
+  Built as a self-contained offline scrollytelling demo &mdash; CSS, SVG &amp; vanilla JS.
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- progress bar + nav dots ---------- */
+  var bar = document.getElementById('progress');
+  var dots = Array.prototype.slice.call(document.querySelectorAll('#dots a'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section'));
+
+  function onScroll(){
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    var p = h > 0 ? (window.scrollY / h) * 100 : 0;
+    bar.style.width = Math.max(0, Math.min(100, p)) + '%';
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  /* active dot via IntersectionObserver */
+  var dotObs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        var id = e.target.id;
+        dots.forEach(function(d){
+          d.classList.toggle('active', d.getAttribute('href') === '#'+id);
+        });
+      }
+    });
+  }, {threshold:0.5});
+  sections.forEach(function(s){ dotObs.observe(s); });
+
+  /* ---------- generic reveal ---------- */
+  var revObs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting) e.target.classList.add('in'); });
+  }, {threshold:0.2});
+  document.querySelectorAll('.reveal').forEach(function(el){ revObs.observe(el); });
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function el(name, attrs){
+    var n = document.createElementNS(SVGNS, name);
+    for(var k in attrs){ n.setAttribute(k, attrs[k]); }
+    return n;
+  }
+
+  /* =========================================================
+     FIG 1 — HOURLY RIDERSHIP AREA CHART
+  ==========================================================*/
+  (function(){
+    var svg = document.getElementById('areaChart');
+    var W=800,H=420, L=48,R=20,T=24,B=48;
+    var iw=W-L-R, ih=H-T-B;
+    // 24h ridership (thousands), twin-peak shape
+    var data=[18,10,6,5,7,22,70,185,320,240,150,160,175,160,150,170,230,340,300,200,140,95,60,32];
+    var max=360;
+    var xy=function(i,v){ return [L + (i/(data.length-1))*iw, T + ih - (v/max)*ih]; };
+
+    // gridlines + y labels
+    var g=el('g',{class:'axis'});
+    [0,90,180,270,360].forEach(function(v){
+      var y=T+ih-(v/max)*ih;
+      g.appendChild(el('line',{x1:L,y1:y,x2:W-R,y2:y}));
+      var t=el('text',{x:L-8,y:y+4,'text-anchor':'end'}); t.textContent=v; g.appendChild(t);
+    });
+    svg.appendChild(g);
+    // x labels (hours)
+    [0,6,12,18,23].forEach(function(i){
+      var p=xy(i,0); var t=el('text',{x:p[0],y:H-16,'text-anchor':'middle',class:'axis'});
+      t.setAttribute('fill','#9aa7c7');
+      t.textContent=(i<10?'0':'')+i+':00'; svg.appendChild(t);
+    });
+
+    // gradient
+    var defs=el('defs',{});
+    var grad=el('linearGradient',{id:'areaGrad',x1:0,y1:0,x2:0,y2:1});
+    grad.appendChild(el('stop',{offset:'0%','stop-color':'#22d3ee','stop-opacity':'0.55'}));
+    grad.appendChild(el('stop',{offset:'100%','stop-color':'#22d3ee','stop-opacity':'0.02'}));
+    defs.appendChild(grad);
+    var clip=el('clipPath',{id:'areaClip'});
+    var crect=el('rect',{x:L,y:0,width:0,height:H}); clip.appendChild(crect);
+    defs.appendChild(clip);
+    svg.appendChild(defs);
+
+    // build path
+    var areaD='M '+xy(0,0)[0]+' '+xy(0,0)[1];
+    var lineD='';
+    data.forEach(function(v,i){
+      var p=xy(i,v);
+      if(i===0){ lineD='M '+p[0]+' '+p[1]; } else { lineD+=' L '+p[0]+' '+p[1]; }
+    });
+    var last=xy(data.length-1,0), first=xy(0,0);
+    areaD=lineD+' L '+last[0]+' '+last[1]+' L '+first[0]+' '+first[1]+' Z';
+
+    var gc=el('g',{'clip-path':'url(#areaClip)'});
+    gc.appendChild(el('path',{d:areaD,fill:'url(#areaGrad)'}));
+    gc.appendChild(el('path',{d:lineD,fill:'none',stroke:'#22d3ee','stroke-width':'3','stroke-linejoin':'round'}));
+    svg.appendChild(gc);
+
+    // peak markers
+    function mark(i,label,color){
+      var p=xy(i,data[i]);
+      var c=el('circle',{cx:p[0],cy:p[1],r:5,fill:color,stroke:'#0a0e1a','stroke-width':2,opacity:0});
+      var t=el('text',{x:p[0],y:p[1]-14,'text-anchor':'middle',fill:color,'font-size':13,'font-weight':700,opacity:0});
+      t.textContent=label;
+      svg.appendChild(c); svg.appendChild(t);
+      return [c,t];
+    }
+    var mm=mark(8,'AM peak','#22d3ee');
+    var me=mark(17,'PM peak','#f472b6');
+
+    var played=false;
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting && !played){
+          played=true;
+          var dur=1200, start=null;
+          function step(ts){
+            if(!start) start=ts;
+            var t=Math.min(1,(ts-start)/dur);
+            var ease=1-Math.pow(1-t,3);
+            crect.setAttribute('width', iw*ease);
+            if(t<1){ requestAnimationFrame(step); }
+            else { [mm,me].forEach(function(m){ m[0].style.transition=m[1].style.transition='opacity .5s'; m[0].setAttribute('opacity',1); m[1].setAttribute('opacity',1);}); }
+          }
+          requestAnimationFrame(step);
+        }
+      });
+    },{threshold:0.4});
+    obs.observe(svg);
+  })();
+
+  /* =========================================================
+     FIG 2 — MODE SHARE BARS
+  ==========================================================*/
+  (function(){
+    var card=document.getElementById('barsCard');
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting){
+          card.querySelectorAll('.fill').forEach(function(f){
+            f.style.width=(f.getAttribute('data-v')*2.5)+'%'; // scaled to visual
+          });
+          obs.disconnect();
+        }
+      });
+    },{threshold:0.4});
+    obs.observe(card);
+  })();
+
+  /* =========================================================
+     FIG 3 — NETWORK MAP
+  ==========================================================*/
+  (function(){
+    var svg=document.getElementById('netMap');
+    // four lines as point lists
+    var lines=[
+      {color:'#22d3ee', pts:[[400,40],[400,140],[400,250],[400,360],[400,460]]},               // N-S
+      {color:'#f472b6', pts:[[60,250],[200,250],[400,250],[600,250],[740,250]]},                // E-W
+      {color:'#a3e635', pts:[[250,150],[550,150],[550,350],[250,350],[250,150]]},               // loop
+      {color:'#fbbf24', pts:[[400,250],[520,160],[640,90],[730,60]]}                            // airport
+    ];
+    function path(pts){ return pts.map(function(p,i){return (i?'L':'M')+p[0]+' '+p[1];}).join(' '); }
+
+    var pathEls=[];
+    lines.forEach(function(ln){
+      var p=el('path',{d:path(ln.pts),fill:'none',stroke:ln.color,'stroke-width':6,
+        'stroke-linecap':'round','stroke-linejoin':'round',opacity:0.9});
+      svg.appendChild(p); pathEls.push({el:p,ln:ln});
+    });
+
+    // stations (dedup points)
+    var seen={};
+    lines.forEach(function(ln){ ln.pts.forEach(function(p){
+      var key=p[0]+','+p[1];
+      if(seen[key]) return; seen[key]=true;
+      var c=el('circle',{cx:p[0],cy:p[1],r:6,fill:'#0a0e1a',stroke:'#eef2ff','stroke-width':2,opacity:0,class:'stn'});
+      svg.appendChild(c);
+    });});
+    // central hub
+    var hub=el('circle',{cx:400,cy:250,r:11,fill:'#eef2ff',stroke:'#22d3ee','stroke-width':3,opacity:0});
+    svg.appendChild(hub);
+    var hubT=el('text',{x:400,y:290,'text-anchor':'middle',fill:'#9aa7c7','font-size':13,opacity:0});
+    hubT.textContent='Central Hub'; svg.appendChild(hubT);
+
+    // moving pulses
+    var pulses=[];
+    lines.forEach(function(ln){
+      var c=el('circle',{r:5,fill:'#fff',opacity:0});
+      svg.appendChild(c); pulses.push({c:c,ln:ln,t:Math.random()});
+    });
+
+    // draw animation via dashoffset
+    pathEls.forEach(function(o){
+      var len=o.el.getTotalLength();
+      o.el.style.strokeDasharray=len; o.el.style.strokeDashoffset=len; o.len=len;
+    });
+
+    var started=false, rafId=null;
+    function runPulses(){
+      pulses.forEach(function(p){
+        p.t=(p.t+0.0022)%1;
+        var pt=p.ln; // find element len
+        var pe=pathEls.find(function(x){return x.ln===pt;});
+        var pos=pe.el.getPointAtLength(p.t*pe.len);
+        p.c.setAttribute('cx',pos.x); p.c.setAttribute('cy',pos.y);
+      });
+      rafId=requestAnimationFrame(runPulses);
+    }
+
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting && !started){
+          started=true;
+          pathEls.forEach(function(o,i){
+            o.el.style.transition='stroke-dashoffset 1.1s ease '+(i*0.18)+'s';
+            o.el.style.strokeDashoffset=0;
+          });
+          setTimeout(function(){
+            svg.querySelectorAll('.stn').forEach(function(s,i){
+              s.style.transition='opacity .4s'; setTimeout(function(){s.setAttribute('opacity',1);}, i*60);
+            });
+            [hub,hubT].forEach(function(n){n.style.transition='opacity .6s';n.setAttribute('opacity',1);});
+            pulses.forEach(function(p){p.c.setAttribute('opacity',0.95);});
+            runPulses();
+          }, 1200);
+        }
+      });
+    },{threshold:0.4});
+    obs.observe(svg);
+
+    // pause pulses when offscreen to save cpu
+    var vis=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(!e.isIntersecting && rafId){ cancelAnimationFrame(rafId); rafId=null; }
+        else if(e.isIntersecting && started && !rafId){ runPulses(); }
+      });
+    },{threshold:0.05});
+    vis.observe(svg);
+  })();
+
+  /* =========================================================
+     FIG 4 — COMMUTE HISTOGRAM
+  ==========================================================*/
+  (function(){
+    var svg=document.getElementById('histChart');
+    var W=800,H=420,L=48,R=20,T=24,B=56;
+    var iw=W-L-R, ih=H-T-B;
+    var labels=['0–10','10–20','20–30','30–40','40–50','50–60','60–70','70+'];
+    var data=[9,21,24,18,12,8,5,3]; // percent
+    var max=28;
+    var n=data.length, gap=16, bw=(iw-gap*(n-1))/n;
+    var medianIdx=2; // 20-30 contains median
+
+    // y grid
+    var g=el('g',{class:'axis'});
+    [0,7,14,21,28].forEach(function(v){
+      var y=T+ih-(v/max)*ih;
+      g.appendChild(el('line',{x1:L,y1:y,x2:W-R,y2:y}));
+      var t=el('text',{x:L-8,y:y+4,'text-anchor':'end'}); t.textContent=v+'%'; g.appendChild(t);
+    });
+    svg.appendChild(g);
+
+    var rects=[];
+    data.forEach(function(v,i){
+      var x=L+i*(bw+gap);
+      var full=(v/max)*ih;
+      var r=el('rect',{x:x,y:T+ih,width:bw,height:0,rx:6,
+        fill:i===medianIdx?'#22d3ee':'#334066'});
+      svg.appendChild(r); rects.push({r:r,h:full,y:T+ih,v:v,x:x+bw/2});
+      var t=el('text',{x:x+bw/2,y:H-30,'text-anchor':'middle',class:'axis'});
+      t.setAttribute('fill','#9aa7c7'); t.textContent=labels[i]; svg.appendChild(t);
+    });
+    // x axis title
+    var xt=el('text',{x:L+iw/2,y:H-6,'text-anchor':'middle',fill:'#9aa7c7','font-size':13});
+    xt.textContent='Minutes, door to door'; svg.appendChild(xt);
+
+    // median annotation
+    var medX=rects[medianIdx].x;
+    var medLine=el('line',{x1:medX,y1:T,x2:medX,y2:T+ih,stroke:'#22d3ee','stroke-dasharray':'4 4',opacity:0});
+    svg.appendChild(medLine);
+    var medTxt=el('text',{x:medX,y:T-6,'text-anchor':'middle',fill:'#22d3ee','font-size':13,'font-weight':700,opacity:0});
+    medTxt.textContent='median ≈ 31 min'; svg.appendChild(medTxt);
+
+    var played=false;
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting && !played){
+          played=true;
+          rects.forEach(function(o,i){
+            setTimeout(function(){
+              o.r.style.transition='height .7s cubic-bezier(.2,.8,.2,1), y .7s cubic-bezier(.2,.8,.2,1)';
+              o.r.setAttribute('height',o.h);
+              o.r.setAttribute('y',o.y-o.h);
+            }, i*80);
+          });
+          setTimeout(function(){
+            [medLine,medTxt].forEach(function(n){n.style.transition='opacity .6s';n.setAttribute('opacity',1);});
+          }, data.length*80+400);
+        }
+      });
+    },{threshold:0.4});
+    obs.observe(svg);
+  })();
+
+})();
+</script>
+</body>
+</html>

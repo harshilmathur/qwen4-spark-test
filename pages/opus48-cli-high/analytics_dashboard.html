@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopPulse · Analytics</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --bg-elev: #171d26;
+    --bg-elev2: #1e2631;
+    --border: #2a3441;
+    --text: #e6edf3;
+    --text-dim: #8b97a7;
+    --text-faint: #5c6775;
+    --accent: #5b8def;
+    --accent2: #22c55e;
+    --accent3: #f59e0b;
+    --accent4: #ec4899;
+    --danger: #ef4444;
+    --shadow: 0 4px 24px rgba(0,0,0,.35);
+    --radius: 14px;
+    --sidebar-w: 240px;
+  }
+  [data-theme="light"] {
+    --bg: #f4f6fa;
+    --bg-elev: #ffffff;
+    --bg-elev2: #f0f3f8;
+    --border: #e2e8f0;
+    --text: #1a2433;
+    --text-dim: #5c6775;
+    --text-faint: #97a2b0;
+    --accent: #3b6fe0;
+    --accent2: #16a34a;
+    --accent3: #d97706;
+    --accent4: #db2777;
+    --danger: #dc2626;
+    --shadow: 0 4px 20px rgba(60,80,120,.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    transition: background .3s, color .3s;
+    line-height: 1.4;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+  .layout { display: flex; min-height: 100vh; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--bg-elev);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 22px 16px;
+    position: fixed;
+    top: 0; bottom: 0; left: 0;
+    z-index: 40;
+    transition: transform .3s, background .3s, border-color .3s;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 26px; }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent4));
+    display: grid; place-items: center;
+  }
+  .brand .logo svg { width: 19px; height: 19px; }
+  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+  .brand span { font-size: 11px; color: var(--text-dim); display: block; font-weight: 500; }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-faint); padding: 14px 10px 6px; font-weight: 600; }
+  .nav a {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 10px;
+    color: var(--text-dim); text-decoration: none;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all .15s;
+  }
+  .nav a svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .nav a:hover { background: var(--bg-elev2); color: var(--text); }
+  .nav a.active { background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(91,141,239,.35); }
+
+  .sidebar-foot { margin-top: auto; padding: 8px; }
+  .user-chip { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--bg-elev2); }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,var(--accent2),var(--accent)); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .user-chip .meta { overflow: hidden; }
+  .user-chip .meta b { font-size: 13px; display: block; }
+  .user-chip .meta small { font-size: 11px; color: var(--text-dim); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- Main ---------- */
+  .main { flex: 1; margin-left: var(--sidebar-w); display: flex; flex-direction: column; min-width: 0; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 16px;
+    padding: 18px 28px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px); z-index: 30; transition: border-color .3s;
+  }
+  .hamburger { display: none; background: var(--bg-elev); border: 1px solid var(--border); color: var(--text); width: 40px; height: 40px; border-radius: 10px; cursor: pointer; align-items: center; justify-content: center; }
+  .hamburger svg { width: 20px; height: 20px; }
+  .topbar .title h2 { font-size: 20px; font-weight: 700; letter-spacing: -.3px; }
+  .topbar .title p { font-size: 13px; color: var(--text-dim); }
+  .topbar .spacer { flex: 1; }
+
+  .search { position: relative; }
+  .search input {
+    background: var(--bg-elev); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 12px 9px 36px; border-radius: 10px; width: 220px; font-size: 13px; outline: none; transition: border-color .15s;
+  }
+  .search input:focus { border-color: var(--accent); }
+  .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text-faint); }
+
+  .theme-toggle {
+    width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg-elev); color: var(--text); cursor: pointer; display: grid; place-items: center; transition: all .15s;
+  }
+  .theme-toggle:hover { border-color: var(--accent); }
+  .theme-toggle svg { width: 18px; height: 18px; }
+  .theme-toggle .sun { display: none; }
+  [data-theme="light"] .theme-toggle .sun { display: block; }
+  [data-theme="light"] .theme-toggle .moon { display: none; }
+
+  .content { padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* ---------- KPI cards ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .card {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; box-shadow: var(--shadow); transition: background .3s, border-color .3s;
+  }
+  .kpi .kpi-head { display: flex; align-items: center; justify-content: space-between; }
+  .kpi .kpi-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; }
+  .kpi .kpi-ico svg { width: 18px; height: 18px; color: #fff; }
+  .kpi .label { font-size: 13px; color: var(--text-dim); font-weight: 500; }
+  .kpi .value { font-size: 26px; font-weight: 700; letter-spacing: -.5px; margin-top: 10px; }
+  .kpi .delta { font-size: 12px; font-weight: 600; margin-top: 2px; display: inline-flex; align-items: center; gap: 3px; }
+  .delta.up { color: var(--accent2); }
+  .delta.down { color: var(--danger); }
+  .kpi .spark { margin-top: 10px; width: 100%; height: 40px; display: block; }
+
+  /* ---------- Charts ---------- */
+  .charts-row { display: grid; grid-template-columns: 1.7fr 1fr; gap: 18px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; flex-wrap: wrap; gap: 10px; }
+  .card-head h3 { font-size: 15px; font-weight: 700; }
+  .card-head p { font-size: 12px; color: var(--text-dim); }
+
+  .range-switch { display: inline-flex; background: var(--bg-elev2); border-radius: 9px; padding: 3px; gap: 2px; }
+  .range-switch button {
+    border: 0; background: transparent; color: var(--text-dim); font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: 7px; cursor: pointer; transition: all .15s;
+  }
+  .range-switch button.active { background: var(--accent); color: #fff; }
+
+  .chart-wrap { position: relative; width: 100%; margin-top: 12px; }
+  svg.chart { width: 100%; display: block; }
+  .tooltip {
+    position: absolute; pointer-events: none; background: var(--bg-elev2); border: 1px solid var(--border);
+    color: var(--text); padding: 7px 10px; border-radius: 9px; font-size: 12px; box-shadow: var(--shadow);
+    opacity: 0; transition: opacity .12s; transform: translate(-50%, -120%); white-space: nowrap; z-index: 5;
+  }
+  .tooltip b { display: block; font-size: 13px; }
+  .tooltip small { color: var(--text-dim); }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--text-dim); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; }
+
+  /* ---------- Table ---------- */
+  .table-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .select, .table-controls input {
+    background: var(--bg-elev2); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; border-radius: 9px; font-size: 13px; outline: none; cursor: pointer;
+  }
+  .table-controls input { cursor: text; min-width: 160px; }
+  .select:focus, .table-controls input:focus { border-color: var(--accent); }
+
+  .table-scroll { overflow-x: auto; margin-top: 14px; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  thead th {
+    text-align: left; padding: 11px 14px; color: var(--text-dim); font-weight: 600; font-size: 12px;
+    border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; position: sticky; top: 0;
+  }
+  thead th .arrow { opacity: .35; font-size: 10px; margin-left: 4px; }
+  thead th.sorted .arrow { opacity: 1; color: var(--accent); }
+  tbody td { padding: 12px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody tr { transition: background .1s; }
+  tbody tr:hover { background: var(--bg-elev2); }
+  tbody tr:last-child td { border-bottom: 0; }
+  .mono { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+  .cust { display: flex; align-items: center; gap: 9px; }
+  .cust .ava { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .b-paid { background: color-mix(in srgb, var(--accent2) 18%, transparent); color: var(--accent2); }
+  .b-pending { background: color-mix(in srgb, var(--accent3) 18%, transparent); color: var(--accent3); }
+  .b-refunded { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+  .b-shipped { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+
+  .table-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 13px; color: var(--text-dim); flex-wrap: wrap; gap: 10px; }
+  .empty { padding: 30px; text-align: center; color: var(--text-dim); font-size: 14px; }
+
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 35; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1100px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .hamburger { display: flex; }
+    .overlay.show { display: block; }
+    .search input { width: 140px; }
+    .topbar { padding: 14px 16px; }
+    .content { padding: 16px; gap: 16px; }
+    .kpis { grid-template-columns: 1fr; gap: 14px; }
+    .topbar .title p { display: none; }
+    .search { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l2.4 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L23 6H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>
+      </div>
+      <div><h1>ShopPulse</h1><span>Analytics</span></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Main</div>
+      <a class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard</a>
+      <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>Analytics</a>
+      <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Orders</a>
+      <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>Products</a>
+      <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9"/></svg>Customers</a>
+      <div class="nav-label">System</div>
+      <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 8 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15H4.5a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 6 9.4"/></svg>Settings</a>
+      <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="user-chip">
+        <div class="avatar">SO</div>
+        <div class="meta"><b>Store Owner</b><small>owner@example.com</small></div>
+      </div>
+    </div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="title">
+        <h2>Dashboard</h2>
+        <p id="dateLine"></p>
+      </div>
+      <div class="spacer"></div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="globalSearch" placeholder="Search orders…" aria-label="Search">
+      </div>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </header>
+
+    <div class="content">
+      <!-- KPIs -->
+      <section class="kpis" id="kpis"></section>
+
+      <!-- Charts -->
+      <section class="charts-row">
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Revenue Overview</h3><p id="revSub">—</p></div>
+            <div class="range-switch" id="rangeSwitch">
+              <button data-r="7">7D</button>
+              <button data-r="30" class="active">30D</button>
+              <button data-r="90">90D</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="revWrap">
+            <svg class="chart" id="revChart" viewBox="0 0 800 300" preserveAspectRatio="none"></svg>
+            <div class="tooltip" id="revTip"></div>
+          </div>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--accent)"></i>Revenue</span>
+            <span><i class="dot" style="background:var(--accent4)"></i>Orders (scaled)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h3>Sales by Category</h3><p>Current period</p></div></div>
+          <div class="chart-wrap" id="catWrap">
+            <svg class="chart" id="catChart" viewBox="0 0 400 300"></svg>
+            <div class="tooltip" id="catTip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Orders Table -->
+      <section class="card">
+        <div class="card-head">
+          <div><h3>Recent Orders</h3><p id="orderCount">—</p></div>
+          <div class="table-controls">
+            <input id="tableSearch" placeholder="Filter customer / id…" aria-label="Filter table">
+            <select class="select" id="statusFilter" aria-label="Status filter">
+              <option value="">All status</option>
+              <option>Paid</option><option>Pending</option><option>Shipped</option><option>Refunded</option>
+            </select>
+            <select class="select" id="catFilter" aria-label="Category filter"></select>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th data-k="id">Order <span class="arrow">↕</span></th>
+                <th data-k="customer">Customer <span class="arrow">↕</span></th>
+                <th data-k="category">Category <span class="arrow">↕</span></th>
+                <th data-k="date">Date <span class="arrow">↕</span></th>
+                <th data-k="items">Items <span class="arrow">↕</span></th>
+                <th data-k="total">Total <span class="arrow">↕</span></th>
+                <th data-k="status">Status <span class="arrow">↕</span></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span id="footInfo">—</span>
+          <span id="footSum">—</span>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- Utilities ---------------- */
+  const $ = s => document.querySelector(s);
+  const el = (t, a) => { const e = document.createElement(t); if(a) Object.assign(e, a); return e; };
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const svgEl = (t, a) => { const e = document.createElementNS(SVGNS, t); for(const k in a) e.setAttribute(k, a[k]); return e; };
+  const fmt$ = n => "$" + Math.round(n).toLocaleString("en-US");
+  const fmt$k = n => n >= 1000 ? "$" + (n/1000).toFixed(1) + "k" : "$" + Math.round(n);
+  // deterministic PRNG for consistent realistic data
+  let seed = 1337;
+  const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const ri = (a,b) => a + Math.floor(rand()*(b-a+1));
+  const pick = arr => arr[Math.floor(rand()*arr.length)];
+
+  /* ---------------- Data generation ---------------- */
+  const TODAY = new Date(2026, 11, 6); // matches context date
+  const DAYS = 90;
+  // Revenue + orders per day, with weekly seasonality and upward trend
+  const daily = [];
+  for(let i = DAYS-1; i >= 0; i--){
+    const d = new Date(TODAY); d.setDate(d.getDate() - i);
+    const dow = d.getDay();
+    const weekend = (dow === 0 || dow === 6) ? 1.28 : 1.0;
+    const trend = 1 + (DAYS - i) / DAYS * 0.45;
+    const noise = 0.8 + rand() * 0.45;
+    const base = 3200;
+    const revenue = base * weekend * trend * noise;
+    const orders = Math.max(8, Math.round(revenue / (85 + rand()*40)));
+    daily.push({ date: d, revenue, orders });
+  }
+
+  const CATEGORIES = [
+    { name: "Electronics", color: "var(--accent)" },
+    { name: "Apparel",     color: "var(--accent2)" },
+    { name: "Home & Garden", color: "var(--accent3)" },
+    { name: "Beauty",      color: "var(--accent4)" },
+    { name: "Sports",      color: "#06b6d4" },
+    { name: "Books",       color: "#a78bfa" }
+  ];
+
+  const FIRST = ["Olivia","Liam","Emma","Noah","Ava","Ethan","Sophia","Mason","Isabella","Lucas","Mia","Logan","Amelia","James","Harper","Benjamin","Evelyn","Henry","Aria","Jack","Zoe","Leo","Nora","Owen","Luna","Ravi","Mei","Sofia","Diego","Yuki"];
+  const LAST = ["Carter","Nguyen","Patel","Reyes","Kim","Johnson","Silva","Müller","Rossi","Schmidt","Khan","Larsson","Okafor","Tanaka","Costa","Novak","Haddad","Lindqvist","Ivanov","Dubois"];
+  const STATUSES = ["Paid","Paid","Paid","Shipped","Pending","Refunded"];
+  const PALETTE = ["#5b8def","#22c55e","#f59e0b","#ec4899","#06b6d4","#a78bfa","#f97316"];
+
+  const orders = [];
+  const N = 34;
+  for(let i = 0; i < N; i++){
+    const first = pick(FIRST), last = pick(LAST);
+    const cat = pick(CATEGORIES);
+    const items = ri(1, 7);
+    const total = +(items * (18 + rand()*180) + rand()*40).toFixed(2);
+    const back = ri(0, 34);
+    const d = new Date(TODAY); d.setDate(d.getDate() - back);
+    orders.push({
+      id: "#ORD-" + (10427 + i),
+      customer: first + " " + last,
+      initials: (first[0] + last[0]).toUpperCase(),
+      color: PALETTE[(i*3) % PALETTE.length],
+      category: cat.name,
+      date: d,
+      items: items,
+      total: total,
+      status: pick(STATUSES)
+    });
+  }
+
+  /* ---------------- KPI cards ---------------- */
+  function sum(arr, days, key){ return arr.slice(-days).reduce((s,x)=>s+x[key],0); }
+  function pct(cur, prev){ return prev === 0 ? 0 : ((cur - prev) / prev) * 100; }
+
+  const rev30 = sum(daily, 30, "revenue"), revPrev30 = daily.slice(-60,-30).reduce((s,x)=>s+x.revenue,0);
+  const ord30 = sum(daily, 30, "orders"), ordPrev30 = daily.slice(-60,-30).reduce((s,x)=>s+x.orders,0);
+  const aov = rev30 / ord30, aovPrev = revPrev30 / ordPrev30;
+  const conv = 3.1 + rand()*0.6;
+
+  const kpis = [
+    { label: "Total Revenue", value: fmt$(rev30), delta: pct(rev30, revPrev30), color: "var(--accent)",
+      ico: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+      spark: daily.slice(-30).map(d=>d.revenue) },
+    { label: "Orders", value: ord30.toLocaleString(), delta: pct(ord30, ordPrev30), color: "var(--accent2)",
+      ico: '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
+      spark: daily.slice(-30).map(d=>d.orders) },
+    { label: "Avg. Order Value", value: fmt$(aov), delta: pct(aov, aovPrev), color: "var(--accent3)",
+      ico: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
+      spark: daily.slice(-30).map(d=>d.revenue/d.orders) },
+    { label: "Conversion Rate", value: conv.toFixed(2) + "%", delta: 0.42, color: "var(--accent4)",
+      ico: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+      spark: daily.slice(-30).map((d,i)=> 2.6 + Math.sin(i/4)*0.4 + (i/30)*0.8) }
+  ];
+
+  function sparkline(data, color){
+    const w = 200, h = 40, pad = 3;
+    const min = Math.min(...data), max = Math.max(...data), rng = (max-min)||1;
+    const x = i => pad + i*(w-2*pad)/(data.length-1);
+    const y = v => h-pad - (v-min)/rng*(h-2*pad);
+    let line = "", area = "";
+    data.forEach((v,i)=>{ line += (i?"L":"M") + x(i).toFixed(1) + " " + y(v).toFixed(1) + " "; });
+    area = line + "L" + x(data.length-1).toFixed(1) + " " + h + " L" + pad + " " + h + " Z";
+    const gid = "sg" + Math.random().toString(36).slice(2,8);
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${color}" stop-opacity=".35"/>
+        <stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+      <path d="${area}" fill="url(#${gid})"/>
+      <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  function renderKpis(){
+    const wrap = $("#kpis");
+    wrap.innerHTML = "";
+    kpis.forEach(k=>{
+      const up = k.delta >= 0;
+      const card = el("div"); card.className = "card kpi";
+      card.innerHTML = `
+        <div class="kpi-head">
+          <span class="label">${k.label}</span>
+          <span class="kpi-ico" style="background:${k.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${k.ico}</svg></span>
+        </div>
+        <div class="value">${k.value}</div>
+        <div class="delta ${up?'up':'down'}">${up?'▲':'▼'} ${Math.abs(k.delta).toFixed(1)}% <span style="color:var(--text-faint);font-weight:500">vs prev.</span></div>
+        ${sparkline(k.spark, k.color)}`;
+      wrap.appendChild(card);
+    });
+  }
+
+  /* ---------------- Revenue line chart ---------------- */
+  const revChart = $("#revChart"), revTip = $("#revTip"), revWrap = $("#revWrap");
+  let currentRange = 30;
+
+  function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  function drawRevenue(days){
+    const data = daily.slice(-days);
+    const W = 800, H = 300, L = 54, R = 14, T = 18, B = 34;
+    const iw = W-L-R, ih = H-T-B;
+    revChart.innerHTML = "";
+
+    const maxRev = Math.max(...data.map(d=>d.revenue)) * 1.12;
+    const maxOrd = Math.max(...data.map(d=>d.orders)) * 1.12;
+    const xAt = i => L + (data.length===1?iw/2:i*iw/(data.length-1));
+    const yRev = v => T + ih - v/maxRev*ih;
+    const yOrd = v => T + ih - v/maxOrd*ih;
+
+    const grid = cssVar("--border"), dim = cssVar("--text-faint");
+    const accent = cssVar("--accent"), accent4 = cssVar("--accent4");
+
+    // grid + y labels
+    for(let g=0; g<=4; g++){
+      const yy = T + ih - g/4*ih;
+      revChart.appendChild(svgEl("line",{x1:L,y1:yy,x2:W-R,y2:yy,stroke:grid,"stroke-width":1,"stroke-dasharray":g?"3 4":"0"}));
+      const lbl = svgEl("text",{x:L-8,y:yy+4,fill:dim,"font-size":11,"text-anchor":"end"});
+      lbl.textContent = fmt$k(maxRev*g/4);
+      revChart.appendChild(lbl);
+    }
+    // x labels
+    const step = Math.ceil(data.length/6);
+    data.forEach((d,i)=>{
+      if(i % step === 0 || i === data.length-1){
+        const t = svgEl("text",{x:xAt(i),y:H-12,fill:dim,"font-size":11,"text-anchor":"middle"});
+        t.textContent = (d.date.getMonth()+1) + "/" + d.date.getDate();
+        revChart.appendChild(t);
+      }
+    });
+
+    // revenue area + line
+    const gid = "rev-grad";
+    const defs = svgEl("defs",{});
+    defs.innerHTML = `<linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${accent}" stop-opacity=".30"/>
+      <stop offset="1" stop-color="${accent}" stop-opacity="0"/></linearGradient>`;
+    revChart.appendChild(defs);
+
+    let lp="", ap="";
+    data.forEach((d,i)=>{ const X=xAt(i), Y=yRev(d.revenue); lp += (i?"L":"M")+X.toFixed(1)+" "+Y.toFixed(1)+" "; });
+    ap = lp + "L"+xAt(data.length-1).toFixed(1)+" "+(T+ih)+" L"+L+" "+(T+ih)+" Z";
+    revChart.appendChild(svgEl("path",{d:ap,fill:`url(#${gid})`}));
+    revChart.appendChild(svgEl("path",{d:lp,fill:"none",stroke:accent,"stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"}));
+
+    // orders line (dashed)
+    let op="";
+    data.forEach((d,i)=>{ op += (i?"L":"M")+xAt(i).toFixed(1)+" "+yOrd(d.orders).toFixed(1)+" "; });
+    revChart.appendChild(svgEl("path",{d:op,fill:"none",stroke:accent4,"stroke-width":2,"stroke-dasharray":"5 5","stroke-linejoin":"round",opacity:.9}));
+
+    // hover layer
+    const hoverLine = svgEl("line",{x1:0,y1:T,x2:0,y2:T+ih,stroke:dim,"stroke-width":1,opacity:0});
+    const hoverDot = svgEl("circle",{r:4.5,fill:accent,stroke:cssVar("--bg-elev"),"stroke-width":2,opacity:0});
+    revChart.appendChild(hoverLine); revChart.appendChild(hoverDot);
+
+    const overlay = svgEl("rect",{x:0,y:0,width:W,height:H,fill:"transparent"});
+    revChart.appendChild(overlay);
+
+    function move(evt){
+      const r = revChart.getBoundingClientRect();
+      const cx = (evt.touches? evt.touches[0].clientX : evt.clientX) - r.left;
+      const px = cx / r.width * W;
+      let idx = Math.round((px-L)/(iw/(data.length-1)));
+      idx = Math.max(0, Math.min(data.length-1, idx));
+      const d = data[idx];
+      const X = xAt(idx), Y = yRev(d.revenue);
+      hoverLine.setAttribute("x1",X); hoverLine.setAttribute("x2",X); hoverLine.setAttribute("opacity",.5);
+      hoverDot.setAttribute("cx",X); hoverDot.setAttribute("cy",Y); hoverDot.setAttribute("opacity",1);
+      revTip.style.opacity = 1;
+      revTip.style.left = (X/W*r.width) + "px";
+      revTip.style.top = (Y/H*r.height) + "px";
+      revTip.innerHTML = `<small>${d.date.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</small><b>${fmt$(d.revenue)}</b><small>${d.orders} orders</small>`;
+    }
+    function leave(){ hoverLine.setAttribute("opacity",0); hoverDot.setAttribute("opacity",0); revTip.style.opacity=0; }
+    overlay.addEventListener("mousemove", move);
+    overlay.addEventListener("mouseleave", leave);
+    overlay.addEventListener("touchmove", e=>{ move(e); }, {passive:true});
+    overlay.addEventListener("touchend", leave);
+
+    const total = data.reduce((s,d)=>s+d.revenue,0);
+    $("#revSub").textContent = `${fmt$(total)} over ${days} days · ${data.reduce((s,d)=>s+d.orders,0).toLocaleString()} orders`;
+  }
+
+  $("#rangeSwitch").addEventListener("click", e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    document.querySelectorAll("#rangeSwitch button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    currentRange = +b.dataset.r;
+    drawRevenue(currentRange);
+  });
+
+  /* ---------------- Category bar chart ---------------- */
+  const catChart = $("#catChart"), catTip = $("#catTip");
+  // build category totals from orders
+  const catTotals = CATEGORIES.map(c=>({
+    name: c.name, color: c.color,
+    value: orders.filter(o=>o.category===c.name).reduce((s,o)=>s+o.total,0)
+  })).sort((a,b)=>b.value-a.value);
+
+  function drawCategories(){
+    const W=400,H=300,L=96,R=18,T=10,B=14;
+    const iw=W-L-R, ih=H-T-B;
+    catChart.innerHTML="";
+    const max=Math.max(...catTotals.map(c=>c.value))*1.1;
+    const n=catTotals.length;
+    const gap=10, bh=(ih-gap*(n-1))/n;
+    const dim=cssVar("--text-faint");
+
+    catTotals.forEach((c,i)=>{
+      const y=T+i*(bh+gap);
+      const w=c.value/max*iw;
+      // track
+      catChart.appendChild(svgEl("rect",{x:L,y:y,width:iw,height:bh,rx:6,fill:cssVar("--bg-elev2")}));
+      // bar
+      const bar=svgEl("rect",{x:L,y:y,width:0,height:bh,rx:6,fill:c.color});
+      bar.style.transition="width .7s cubic-bezier(.2,.8,.2,1)";
+      catChart.appendChild(bar);
+      requestAnimationFrame(()=>bar.setAttribute("width", w.toFixed(1)));
+      // label
+      const lbl=svgEl("text",{x:L-10,y:y+bh/2+4,fill:cssVar("--text-dim"),"font-size":12,"text-anchor":"end"});
+      lbl.textContent=c.name; catChart.appendChild(lbl);
+      // value
+      const val=svgEl("text",{x:L+w+6,y:y+bh/2+4,fill:cssVar("--text"),"font-size":11,"font-weight":"600"});
+      val.textContent=fmt$k(c.value); catChart.appendChild(val);
+      // hover
+      const hit=svgEl("rect",{x:L,y:y,width:iw,height:bh,fill:"transparent"});
+      hit.addEventListener("mousemove",evt=>{
+        const r=catChart.getBoundingClientRect();
+        catTip.style.opacity=1;
+        catTip.style.left=((evt.clientX-r.left))+"px";
+        catTip.style.top=((y+bh/2)/H*r.height)+"px";
+        catTip.innerHTML=`<b>${c.name}</b><small>${fmt$(c.value)}</small>`;
+      });
+      hit.addEventListener("mouseleave",()=>catTip.style.opacity=0);
+      catChart.appendChild(hit);
+    });
+  }
+
+  /* ---------------- Orders table ---------------- */
+  const tbody=$("#tbody");
+  let sortKey="date", sortDir=-1;
+  let fSearch="", fStatus="", fCat="";
+
+  // populate category filter
+  (function(){
+    const sel=$("#catFilter");
+    sel.appendChild(new Option("All categories",""));
+    CATEGORIES.forEach(c=>sel.appendChild(new Option(c.name, c.name)));
+  })();
+
+  function badgeClass(s){ return "b-"+s.toLowerCase(); }
+
+  function renderTable(){
+    let rows=orders.filter(o=>{
+      if(fStatus && o.status!==fStatus) return false;
+      if(fCat && o.category!==fCat) return false;
+      if(fSearch){
+        const q=fSearch.toLowerCase();
+        if(!(o.customer.toLowerCase().includes(q) || o.id.toLowerCase().includes(q))) return false;
+      }
+      return true;
+    });
+    rows.sort((a,b)=>{
+      let va=a[sortKey], vb=b[sortKey];
+      if(sortKey==="date"){ va=a.date.getTime(); vb=b.date.getTime(); }
+      if(typeof va==="string"){ return va.localeCompare(vb)*sortDir; }
+      return (va-vb)*sortDir;
+    });
+
+    tbody.innerHTML="";
+    if(rows.length===0){
+      tbody.innerHTML=`<tr><td colspan="7" class="empty">No orders match your filters.</td></tr>`;
+    } else {
+      rows.forEach(o=>{
+        const tr=el("tr");
+        tr.innerHTML=`
+          <td class="mono" style="color:var(--text-dim)">${o.id}</td>
+          <td><div class="cust"><span class="ava" style="background:${o.color}">${o.initials}</span>${o.customer}</div></td>
+          <td>${o.category}</td>
+          <td class="mono">${o.date.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</td>
+          <td class="mono">${o.items}</td>
+          <td class="mono" style="font-weight:600">${fmt$(o.total)}</td>
+          <td><span class="badge ${badgeClass(o.status)}">${o.status}</span></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // header arrows
+    document.querySelectorAll("thead th").forEach(th=>{
+      th.classList.toggle("sorted", th.dataset.k===sortKey);
+      const a=th.querySelector(".arrow");
+      a.textContent = th.dataset.k===sortKey ? (sortDir>0?"▲":"▼") : "↕";
+    });
+
+    const sumTotal=rows.reduce((s,o)=>s+o.total,0);
+    $("#footInfo").textContent=`Showing ${rows.length} of ${orders.length} orders`;
+    $("#footSum").textContent=`Filtered total: ${fmt$(sumTotal)}`;
+    $("#orderCount").textContent=`${orders.length} orders this period`;
+  }
+
+  document.querySelectorAll("thead th").forEach(th=>{
+    th.addEventListener("click",()=>{
+      const k=th.dataset.k;
+      if(sortKey===k) sortDir*=-1;
+      else { sortKey=k; sortDir=(k==="date"||k==="total"||k==="items")?-1:1; }
+      renderTable();
+    });
+  });
+  $("#tableSearch").addEventListener("input",e=>{ fSearch=e.target.value; renderTable(); });
+  $("#globalSearch").addEventListener("input",e=>{ fSearch=e.target.value; $("#tableSearch").value=e.target.value; renderTable(); });
+  $("#statusFilter").addEventListener("change",e=>{ fStatus=e.target.value; renderTable(); });
+  $("#catFilter").addEventListener("change",e=>{ fCat=e.target.value; renderTable(); });
+
+  /* ---------------- Theme ---------------- */
+  const root=document.documentElement;
+  $("#themeToggle").addEventListener("click",()=>{
+    root.setAttribute("data-theme", root.getAttribute("data-theme")==="dark"?"light":"dark");
+    // redraw charts that use cssVar colors
+    drawRevenue(currentRange);
+    drawCategories();
+    renderKpis();
+  });
+
+  /* ---------------- Mobile sidebar ---------------- */
+  const sidebar=$("#sidebar"), overlay=$("#overlay");
+  function closeNav(){ sidebar.classList.remove("open"); overlay.classList.remove("show"); }
+  $("#hamburger").addEventListener("click",()=>{ sidebar.classList.toggle("open"); overlay.classList.toggle("show"); });
+  overlay.addEventListener("click", closeNav);
+  document.querySelectorAll(".nav a").forEach(a=>a.addEventListener("click",e=>{
+    e.preventDefault();
+    document.querySelectorAll(".nav a").forEach(x=>x.classList.remove("active"));
+    a.classList.add("active"); closeNav();
+  }));
+
+  /* ---------------- Init ---------------- */
+  $("#dateLine").textContent = TODAY.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  renderKpis();
+  drawRevenue(currentRange);
+  drawCategories();
+  renderTable();
+
+  // keep responsive charts crisp on resize (SVG scales automatically; nothing needed, but reposition tooltips off)
+  window.addEventListener("resize",()=>{ revTip.style.opacity=0; catTip.style.opacity=0; });
+})();
+</script>
+</body>
+</html>

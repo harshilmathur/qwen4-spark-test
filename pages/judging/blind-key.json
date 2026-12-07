@@ -1,0 +1,50 @@
+{
+ "saas_landing": {
+  "A": "qwen4-sglang-nvfp4-dflash2",
+  "B": "opus48-cli-high"
+ },
+ "analytics_dashboard": {
+  "A": "opus48-cli-high",
+  "B": "qwen4-sglang-nvfp4-dflash2"
+ },
+ "kanban": {
+  "A": "opus48-cli-high",
+  "B": "qwen4-sglang-nvfp4-dflash2"
+ },
+ "snake_game": {
+  "A": "opus48-cli-high",
+  "B": "qwen4-sglang-nvfp4-dflash2"
+ },
+ "solar_system": {
+  "A": "opus48-cli-high",
+  "B": "qwen4-sglang-nvfp4-dflash2"
+ },
+ "pricing_calculator": {
+  "A": "qwen4-sglang-nvfp4-dflash2",
+  "B": "opus48-cli-high"
+ },
+ "portfolio": {
+  "A": "qwen4-sglang-nvfp4-dflash2",
+  "B": "opus48-cli-high"
+ },
+ "markdown_editor": {
+  "A": "opus48-cli-high",
+  "B": "qwen4-sglang-nvfp4-dflash2"
+ },
+ "weather_app": {
+  "A": "opus48-cli-high",
+  "B": "qwen4-sglang-nvfp4-dflash2"
+ },
+ "pomodoro": {
+  "A": "qwen4-sglang-nvfp4-dflash2",
+  "B": "opus48-cli-high"
+ },
+ "data_story": {
+  "A": "opus48-cli-high",
+  "B": "qwen4-sglang-nvfp4-dflash2"
+ },
+ "checkout_flow": {
+  "A": "opus48-cli-high",
+  "B": "qwen4-sglang-nvfp4-dflash2"
+ }
+}

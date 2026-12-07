@@ -54,6 +54,39 @@ Reruns of the failed thinking-on jobs with a 60-minute limit (not in the scorebo
 Large codebases, vague requirements, long sessions, or work where a stronger model needs its extra
 depth. The jobs did not stretch Opus 4.8.
 
+## Second test: one-shot page builds
+
+Twelve web pages, one request per page, first answer is final (no agent, no second try). Qwen4 with
+thinking on against Opus 4.8. DeepSeek was not in this test.
+
+| | Opus 4.8 | Qwen4-35B-A3B |
+|---|---|---|
+| Pages won (blind judges) | 6 | 6 |
+| Pages delivered | 12 / 12 | 12 / 12 |
+| Pages with console errors | 0 | 2 |
+| Total time for 12 pages | 27 min | 37 min |
+| Mean score: visual | 7.2 | 7.1 |
+| Mean score: responsive | 6.8 | 7.0 |
+| Mean score: completeness | 9.0 | 8.4 |
+| Mean score: correctness | 7.4 | 6.3 |
+| Mean score: polish | 6.8 | 7.2 |
+
+The judges were Claude models. They worked blind from screenshots and source, and they did not click
+through the pages. A 6 to 6 split on 12 pages is not evidence that the two are equal at design.
+
+Files:
+
+- `page_prompts.py`: the twelve prompts and the one rule added to each.
+- `run_pages.py`, `providers.py`: send the prompts and save the pages (`--provider openai` for any
+  OpenAI-compatible server, `--provider claude-cli` for Claude Code with tools off).
+- `render_pages.py`: screenshots and console errors in headless Chrome.
+- `pages/<engine>/`: the pages as the models wrote them, and `render.json`. One edit: the Opus 4.8
+  dashboard page showed the email address of the account that ran the test; it is replaced with a
+  placeholder and its two screenshots were taken again.
+- `pages/shots/`: desktop and phone screenshots.
+- `pages/judging/`: the blind verdicts, the key that maps A and B to the models, and the summary.
+- `results/*-pages.csv`: time and token counts for each page.
+
 ## The ten jobs
 
 Each job is a short request written the way a person writes it, plus a small starting folder.
@@ -143,3 +176,7 @@ Two rules that cost us a first pass:
   20 of 20, Qwen4 16 of 20 with thinking and 18 of 20 without). It also holds one run of a community
   loop add-on for Qwen4 (8 of 10, one attempt per job), which we did not adopt.
 - Transcripts are not in this repository.
+
+## License
+
+MIT. See `LICENSE`.

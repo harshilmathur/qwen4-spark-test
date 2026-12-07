@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout</title>
+<style>
+  :root{
+    --bg:#0f1226;
+    --panel:#171a35;
+    --panel-2:#1e2244;
+    --line:#2a2f57;
+    --text:#eef1ff;
+    --muted:#9aa2cf;
+    --accent:#6c8bff;
+    --accent-2:#53e0b6;
+    --danger:#ff6b81;
+    --ok:#53e0b6;
+    --shadow:0 20px 50px rgba(0,0,0,.45);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% -10%,#242a5c 0,transparent 60%),
+      radial-gradient(1000px 600px at 110% 10%,#1a3b4e 0,transparent 55%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    padding:28px 16px 60px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+  header.top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  .logo{
+    width:44px;height:44px;border-radius:12px;flex:none;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;box-shadow:var(--shadow);
+  }
+  .logo svg{width:24px;height:24px}
+  .brand h1{margin:0;font-size:20px;letter-spacing:.3px}
+  .brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+
+  /* Step indicator */
+  .steps{
+    display:flex;align-items:center;gap:6px;margin:0 auto 26px;max-width:620px;
+  }
+  .step{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;position:relative}
+  .dot{
+    width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+    background:var(--panel-2);border:2px solid var(--line);color:var(--muted);
+    font-weight:700;font-size:14px;transition:.35s;z-index:2;
+  }
+  .step.active .dot{border-color:var(--accent);color:#fff;background:linear-gradient(135deg,var(--accent),#8aa2ff);box-shadow:0 0 0 5px rgba(108,139,255,.18)}
+  .step.done .dot{border-color:var(--accent-2);background:var(--accent-2);color:#06241b}
+  .step .lbl{font-size:12px;color:var(--muted);text-align:center}
+  .step.active .lbl,.step.done .lbl{color:var(--text)}
+  .bar{position:absolute;top:19px;left:50%;width:100%;height:3px;background:var(--line);z-index:1}
+  .step:last-child .bar{display:none}
+  .step.done .bar{background:var(--accent-2)}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel),#14172f);
+    border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:24px;
+  }
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:20px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .panel{display:none;animation:fade .4s ease}
+  .panel.show{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  h2.sec{margin:0 0 18px;font-size:19px}
+  .muted{color:var(--muted)}
+
+  /* Cart items */
+  .item{
+    display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);
+    border-radius:14px;margin-bottom:12px;background:var(--panel-2);
+  }
+  .thumb{width:64px;height:64px;border-radius:12px;flex:none;display:grid;place-items:center}
+  .thumb svg{width:40px;height:40px}
+  .item .info{flex:1;min-width:0}
+  .item .info h3{margin:0;font-size:15px}
+  .item .info p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+  .price{font-weight:700;min-width:74px;text-align:right}
+  .stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+  .stepper button{
+    width:32px;height:34px;border:none;background:transparent;color:var(--text);
+    font-size:18px;cursor:pointer;transition:.2s;
+  }
+  .stepper button:hover{background:var(--accent);color:#fff}
+  .stepper span{min-width:34px;text-align:center;font-weight:700;font-size:14px}
+  .remove{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;margin-top:6px;padding:0}
+  .remove:hover{color:var(--danger)}
+  .itemside{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+
+  .promo{display:flex;gap:10px;margin-top:16px}
+  .promo input{flex:1}
+  .btn{
+    border:none;border-radius:12px;padding:13px 20px;font-weight:700;font-size:14px;
+    cursor:pointer;transition:.2s;font-family:inherit;
+  }
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#8aa2ff);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn.ghost{background:var(--panel-2);color:var(--text);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--accent)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;filter:none}
+  .btn.full{width:100%}
+
+  .promomsg{font-size:12px;margin-top:8px;min-height:16px}
+  .promomsg.ok{color:var(--ok)}
+  .promomsg.err{color:var(--danger)}
+
+  /* Forms */
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;margin-bottom:7px;color:var(--muted)}
+  input,select{
+    width:100%;padding:12px 14px;border-radius:11px;border:1px solid var(--line);
+    background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;transition:.2s;
+  }
+  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,139,255,.2)}
+  input.invalid{border-color:var(--danger)}
+  input.valid{border-color:var(--ok)}
+  .err{color:var(--danger);font-size:11.5px;margin-top:5px;min-height:14px;display:block}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:460px){.row2{grid-template-columns:1fr}}
+
+  .nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
+  .nav .spacer{flex:1}
+
+  /* Summary */
+  .summary{
+    background:linear-gradient(180deg,var(--panel-2),#191d3b);
+    border:1px solid var(--line);border-radius:14px;padding:20px;height:fit-content;position:sticky;top:20px;
+  }
+  .summary h3{margin:0 0 14px;font-size:15px}
+  .line{display:flex;justify-content:space-between;font-size:14px;margin-bottom:10px;color:var(--muted)}
+  .line.disc{color:var(--ok)}
+  .line b{color:var(--text)}
+  .total{display:flex;justify-content:space-between;font-size:18px;font-weight:800;padding-top:14px;border-top:1px dashed var(--line);margin-top:6px}
+
+  /* Card preview */
+  .cardprev{
+    position:relative;border-radius:18px;padding:22px;color:#fff;
+    background:linear-gradient(135deg,#3a3f7a,#1d2250 60%,#143044);
+    box-shadow:0 14px 40px rgba(0,0,0,.5);overflow:hidden;margin-bottom:22px;
+    aspect-ratio:1.6/1;max-width:400px;
+  }
+  .cardprev::after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;
+    background:radial-gradient(circle,rgba(108,139,255,.55),transparent 70%);right:-40px;top:-50px}
+  .cardprev .row{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2}
+  .chip{width:46px;height:34px;border-radius:7px;background:linear-gradient(135deg,#e9c46a,#d4a92c);position:relative;z-index:2}
+  .chip::before{content:"";position:absolute;inset:7px 9px;border:1px solid rgba(0,0,0,.25);border-radius:3px}
+  .cnum{font-size:21px;letter-spacing:3px;margin:26px 0 18px;font-family:"Courier New",monospace;position:relative;z-index:2}
+  .cmeta{display:flex;justify-content:space-between;font-size:12px;position:relative;z-index:2}
+  .cmeta .k{font-size:9px;letter-spacing:1px;color:rgba(255,255,255,.65);display:block;margin-bottom:3px}
+  .brandmark{font-weight:800;font-style:italic;font-size:18px;letter-spacing:1px}
+
+  /* Confirmation */
+  .confirm{text-align:center;padding:16px 0}
+  .check{
+    width:84px;height:84px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;
+    background:radial-gradient(circle at 30% 30%,#64f3c6,#17a97e);box-shadow:0 0 0 10px rgba(83,224,182,.14)
+  }
+  .check svg{width:44px;height:44px}
+  .confirm h2{margin:0 0 6px;font-size:24px}
+  .confirm .oid{display:inline-block;margin:14px 0 22px;padding:8px 16px;border:1px dashed var(--line);border-radius:10px;font-family:monospace;color:var(--accent-2)}
+  .ordersum{max-width:440px;margin:0 auto;text-align:left}
+  .ship-recap{font-size:13px;color:var(--muted);line-height:1.6;margin-top:14px;text-align:left;max-width:440px;margin-left:auto;margin-right:auto;border-top:1px solid var(--line);padding-top:14px}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+  .pop{animation:pop .5s ease}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+        <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>
+      </svg>
+    </div>
+    <div class="brand">
+      <h1>Nebula Store</h1>
+      <p>Secure checkout &middot; works fully offline</p>
+    </div>
+  </header>
+
+  <div class="steps" id="steps">
+    <div class="step" data-s="1"><div class="dot">1</div><div class="lbl">Cart</div><div class="bar"></div></div>
+    <div class="step" data-s="2"><div class="dot">2</div><div class="lbl">Shipping</div><div class="bar"></div></div>
+    <div class="step" data-s="3"><div class="dot">3</div><div class="lbl">Payment</div><div class="bar"></div></div>
+    <div class="step" data-s="4"><div class="dot">4</div><div class="lbl">Done</div><div class="bar"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div class="main">
+
+        <!-- STEP 1: CART -->
+        <section class="panel" data-panel="1">
+          <h2 class="sec">Review your cart</h2>
+          <div id="cartList"></div>
+          <div class="promo">
+            <input type="text" id="promo" placeholder="Promo code (try SAVE10)" autocomplete="off">
+            <button class="btn ghost" id="applyPromo" type="button">Apply</button>
+          </div>
+          <div class="promomsg" id="promoMsg"></div>
+          <div class="nav">
+            <div class="spacer"></div>
+            <button class="btn primary" data-next type="button">Continue to Shipping</button>
+          </div>
+        </section>
+
+        <!-- STEP 2: SHIPPING -->
+        <section class="panel" data-panel="2">
+          <h2 class="sec">Shipping details</h2>
+          <form id="shipForm" novalidate>
+            <div class="field">
+              <label for="fullName">Full name</label>
+              <input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Jane Doe">
+              <span class="err" data-err="fullName"></span>
+            </div>
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="email" placeholder="jane@example.com">
+              <span class="err" data-err="email"></span>
+            </div>
+            <div class="field">
+              <label for="address">Street address</label>
+              <input id="address" name="address" type="text" autocomplete="street-address" placeholder="123 Comet Lane">
+              <span class="err" data-err="address"></span>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="city">City</label>
+                <input id="city" name="city" type="text" placeholder="Austin">
+                <span class="err" data-err="city"></span>
+              </div>
+              <div class="field">
+                <label for="zip">ZIP / Postal code</label>
+                <input id="zip" name="zip" type="text" inputmode="numeric" placeholder="78701">
+                <span class="err" data-err="zip"></span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="country">Country</label>
+              <select id="country" name="country">
+                <option value="">Select country…</option>
+                <option>United States</option>
+                <option>Canada</option>
+                <option>United Kingdom</option>
+                <option>Germany</option>
+                <option>Australia</option>
+                <option>India</option>
+              </select>
+              <span class="err" data-err="country"></span>
+            </div>
+          </form>
+          <div class="nav">
+            <button class="btn ghost" data-back type="button">Back</button>
+            <div class="spacer"></div>
+            <button class="btn primary" data-next type="button">Continue to Payment</button>
+          </div>
+        </section>
+
+        <!-- STEP 3: PAYMENT -->
+        <section class="panel" data-panel="3">
+          <h2 class="sec">Payment</h2>
+          <div class="cardprev" id="cardPrev">
+            <div class="row">
+              <div class="chip"></div>
+              <div class="brandmark" id="cardBrand">CARD</div>
+            </div>
+            <div class="cnum" id="pvNum">•••• •••• •••• ••••</div>
+            <div class="cmeta">
+              <div><span class="k">CARD HOLDER</span><span id="pvName">YOUR NAME</span></div>
+              <div><span class="k">EXPIRES</span><span id="pvExp">MM/YY</span></div>
+            </div>
+          </div>
+          <form id="payForm" novalidate>
+            <div class="field">
+              <label for="cardName">Name on card</label>
+              <input id="cardName" type="text" autocomplete="cc-name" placeholder="Jane Doe">
+              <span class="err" data-err="cardName"></span>
+            </div>
+            <div class="field">
+              <label for="cardNum">Card number</label>
+              <input id="cardNum" type="text" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="19">
+              <span class="err" data-err="cardNum"></span>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="exp">Expiry (MM/YY)</label>
+                <input id="exp" type="text" inputmode="numeric" autocomplete="cc-exp" placeholder="08/29" maxlength="5">
+                <span class="err" data-err="exp"></span>
+              </div>
+              <div class="field">
+                <label for="cvv">CVV</label>
+                <input id="cvv" type="text" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4">
+                <span class="err" data-err="cvv"></span>
+              </div>
+            </div>
+          </form>
+          <div class="nav">
+            <button class="btn ghost" data-back type="button">Back</button>
+            <div class="spacer"></div>
+            <button class="btn primary" id="placeOrder" type="button">Place Order</button>
+          </div>
+        </section>
+
+        <!-- STEP 4: CONFIRMATION -->
+        <section class="panel" data-panel="4">
+          <div class="confirm">
+            <div class="check pop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#06241b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6L9 17l-5-5"/>
+              </svg>
+            </div>
+            <h2>Order confirmed!</h2>
+            <p class="muted">Thanks for your purchase. A receipt has been sent to your email.</p>
+            <div class="oid" id="orderId">#NBL-000000</div>
+            <div class="ordersum" id="finalSummary"></div>
+            <div class="ship-recap" id="shipRecap"></div>
+            <div style="margin-top:24px">
+              <button class="btn primary" id="newOrder" type="button">Start a new order</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- SUMMARY SIDEBAR -->
+      <aside class="summary" id="summarySide">
+        <h3>Order summary</h3>
+        <div id="sumLines"></div>
+        <div class="line disc" id="discLine" style="display:none"><span>Discount (SAVE10)</span><span id="discVal">-$0.00</span></div>
+        <div class="line"><span>Shipping</span><b id="shipVal">$6.99</b></div>
+        <div class="line"><span>Tax (8%)</span><b id="taxVal">$0.00</b></div>
+        <div class="total"><span>Total</span><span id="grandTotal">$0.00</span></div>
+      </aside>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var SHIP_FEE = 6.99;
+  var TAX_RATE = 0.08;
+
+  var products = [
+    {id:1, name:"Aurora Wireless Headphones", desc:"Noise-cancelling · Over-ear", price:149.00, qty:1, color:"#6c8bff", icon:"headphones"},
+    {id:2, name:"Nova Smartwatch", desc:"42mm · Graphite", price:199.00, qty:1, color:"#53e0b6", icon:"watch"},
+    {id:3, name:"Pulse Bluetooth Speaker", desc:"Waterproof · 20h battery", price:79.00, qty:2, color:"#ff9f6b", icon:"speaker"}
+  ];
+
+  var icons = {
+    headphones:'<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/>',
+    watch:'<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 3h6M9 21h6M12 9v3l2 1"/>',
+    speaker:'<rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="15" r="3.5"/><circle cx="12" cy="6" r="1"/>'
+  };
+
+  var state = {
+    step:1,
+    promo:false,
+    ship:{},
+    pay:{}
+  };
+
+  var $ = function(s,root){return (root||document).querySelector(s);};
+  var $$ = function(s,root){return Array.prototype.slice.call((root||document).querySelectorAll(s));};
+  var money = function(n){return "$"+n.toFixed(2);};
+
+  /* ---------- CART ---------- */
+  function renderCart(){
+    var list = $("#cartList");
+    list.innerHTML = "";
+    if(!products.length){
+      list.innerHTML = '<p class="muted">Your cart is empty.</p>';
+    }
+    products.forEach(function(p){
+      var el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML =
+        '<div class="thumb" style="background:'+hexA(p.color,.18)+'">'+
+          '<svg viewBox="0 0 24 24" fill="none" stroke="'+p.color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[p.icon]+'</svg>'+
+        '</div>'+
+        '<div class="info"><h3>'+p.name+'</h3><p>'+p.desc+'</p>'+
+          '<p class="muted">'+money(p.price)+' each</p></div>'+
+        '<div class="itemside">'+
+          '<div class="price">'+money(p.price*p.qty)+'</div>'+
+          '<div class="stepper">'+
+            '<button type="button" data-dec="'+p.id+'" aria-label="decrease">−</button>'+
+            '<span>'+p.qty+'</span>'+
+            '<button type="button" data-inc="'+p.id+'" aria-label="increase">+</button>'+
+          '</div>'+
+          '<button class="remove" type="button" data-rem="'+p.id+'">Remove</button>'+
+        '</div>';
+      list.appendChild(el);
+    });
+    recalc();
+  }
+
+  function hexA(hex,a){
+    var n = parseInt(hex.slice(1),16);
+    return "rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+a+")";
+  }
+
+  function findP(id){return products.filter(function(p){return p.id==id;})[0];}
+
+  document.addEventListener("click",function(e){
+    var t = e.target;
+    if(t.dataset.inc){var p=findP(t.dataset.inc); if(p.qty<99){p.qty++; renderCart();}}
+    else if(t.dataset.dec){var p2=findP(t.dataset.dec); if(p2.qty>1){p2.qty--; renderCart();}}
+    else if(t.dataset.rem){products = products.filter(function(p){return p.id!=t.dataset.rem;}); renderCart();}
+  });
+
+  /* ---------- TOTALS ---------- */
+  function subtotal(){return products.reduce(function(s,p){return s+p.price*p.qty;},0);}
+  function discount(){return state.promo ? subtotal()*0.10 : 0;}
+  function shippingFee(){return products.length ? SHIP_FEE : 0;}
+  function tax(){return (subtotal()-discount())*TAX_RATE;}
+  function grand(){return subtotal()-discount()+shippingFee()+tax();}
+
+  function recalc(){
+    var lines = $("#sumLines");
+    lines.innerHTML = "";
+    products.forEach(function(p){
+      var row = document.createElement("div");
+      row.className="line";
+      row.innerHTML = '<span>'+p.name+' ×'+p.qty+'</span><b>'+money(p.price*p.qty)+'</b>';
+      lines.appendChild(row);
+    });
+    var subRow = document.createElement("div");
+    subRow.className="line";
+    subRow.innerHTML = '<span>Subtotal</span><b>'+money(subtotal())+'</b>';
+    lines.appendChild(subRow);
+
+    $("#discLine").style.display = state.promo ? "flex":"none";
+    $("#discVal").textContent = "-"+money(discount());
+    $("#shipVal").textContent = money(shippingFee());
+    $("#taxVal").textContent = money(tax());
+    $("#grandTotal").textContent = money(grand());
+  }
+
+  /* ---------- PROMO ---------- */
+  $("#applyPromo").addEventListener("click",function(){
+    var code = $("#promo").value.trim().toUpperCase();
+    var msg = $("#promoMsg");
+    if(code === "SAVE10"){
+      state.promo = true;
+      msg.textContent = "✓ Code applied — 10% off your subtotal!";
+      msg.className = "promomsg ok";
+    } else if(code === ""){
+      msg.textContent = "Enter a promo code.";
+      msg.className = "promomsg err";
+    } else {
+      state.promo = false;
+      msg.textContent = "✗ Invalid code. Try SAVE10.";
+      msg.className = "promomsg err";
+    }
+    recalc();
+  });
+
+  /* ---------- STEP NAV ---------- */
+  function goto(n){
+    state.step = n;
+    $$(".panel").forEach(function(p){p.classList.toggle("show", +p.dataset.panel===n);});
+    $$("#steps .step").forEach(function(s){
+      var sn = +s.dataset.s;
+      s.classList.toggle("active", sn===n);
+      s.classList.toggle("done", sn<n);
+      var dot = $(".dot",s);
+      dot.innerHTML = sn<n ? '✓' : sn;
+    });
+    $("#summarySide").style.display = (n===4) ? "none" : "";
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  document.addEventListener("click",function(e){
+    if(e.target.matches("[data-next]")) handleNext();
+    if(e.target.matches("[data-back]")) goto(Math.max(1,state.step-1));
+  });
+
+  function handleNext(){
+    if(state.step===1){
+      if(!products.length){return;}
+      goto(2);
+    } else if(state.step===2){
+      if(validateShip()) goto(3);
+    }
+  }
+
+  /* ---------- SHIPPING VALIDATION ---------- */
+  var shipFields = {
+    fullName:{test:function(v){return v.trim().length>=2;},msg:"Please enter your full name."},
+    email:{test:function(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());},msg:"Enter a valid email address."},
+    address:{test:function(v){return v.trim().length>=5;},msg:"Enter a valid street address."},
+    city:{test:function(v){return v.trim().length>=2;},msg:"Enter your city."},
+    zip:{test:function(v){return /^[0-9A-Za-z \-]{3,10}$/.test(v.trim());},msg:"Enter a valid postal code."},
+    country:{test:function(v){return v!=="";},msg:"Please select a country."}
+  };
+
+  function validateField(id){
+    var input = $("#"+id);
+    var def = shipFields[id];
+    var ok = def.test(input.value);
+    var errEl = $('[data-err="'+id+'"]');
+    errEl.textContent = ok ? "" : def.msg;
+    input.classList.toggle("invalid", !ok);
+    input.classList.toggle("valid", ok && input.value.trim()!=="");
+    return ok;
+  }
+
+  Object.keys(shipFields).forEach(function(id){
+    var input = $("#"+id);
+    input.addEventListener("blur",function(){validateField(id);});
+    input.addEventListener("input",function(){
+      if(input.classList.contains("invalid")) validateField(id);
+      state.ship[id] = input.value;
+    });
+    input.addEventListener("change",function(){state.ship[id]=input.value;});
+  });
+
+  function validateShip(){
+    var ok = true;
+    Object.keys(shipFields).forEach(function(id){
+      if(!validateField(id)) ok=false;
+      state.ship[id] = $("#"+id).value;
+    });
+    return ok;
+  }
+
+  /* ---------- PAYMENT ---------- */
+  var cardNum = $("#cardNum"), cardName=$("#cardName"), exp=$("#exp"), cvv=$("#cvv");
+
+  function detectBrand(num){
+    if(/^4/.test(num)) return "VISA";
+    if(/^5[1-5]/.test(num) || /^2[2-7]/.test(num)) return "MASTERCARD";
+    if(/^3[47]/.test(num)) return "AMEX";
+    if(/^6/.test(num)) return "DISCOVER";
+    return "CARD";
+  }
+
+  function luhn(num){
+    var s=0, alt=false;
+    for(var i=num.length-1;i>=0;i--){
+      var d=+num[i];
+      if(alt){d*=2; if(d>9)d-=9;}
+      s+=d; alt=!alt;
+    }
+    return num.length>=13 && s%10===0;
+  }
+
+  cardNum.addEventListener("input",function(){
+    var digits = cardNum.value.replace(/\D/g,"").slice(0,16);
+    var parts = digits.match(/.{1,4}/g);
+    cardNum.value = parts ? parts.join(" ") : "";
+    state.pay.num = digits;
+    var brand = detectBrand(digits);
+    $("#cardBrand").textContent = brand;
+    $("#pvNum").textContent = formatPreview(cardNum.value);
+    if(cardNum.classList.contains("invalid")) validatePay("cardNum");
+  });
+
+  function formatPreview(val){
+    var base = "•••• •••• •••• ••••";
+    if(!val) return base;
+    var clean = val.replace(/\s/g,"");
+    var out="";
+    for(var i=0;i<16;i++){
+      out += i<clean.length ? clean[i] : "•";
+      if((i+1)%4===0 && i<15) out+=" ";
+    }
+    return out;
+  }
+
+  cardName.addEventListener("input",function(){
+    state.pay.name = cardName.value;
+    $("#pvName").textContent = cardName.value.trim() ? cardName.value.toUpperCase() : "YOUR NAME";
+    if(cardName.classList.contains("invalid")) validatePay("cardName");
+  });
+
+  exp.addEventListener("input",function(){
+    var v = exp.value.replace(/\D/g,"").slice(0,4);
+    if(v.length>=3) v = v.slice(0,2)+"/"+v.slice(2);
+    exp.value = v;
+    state.pay.exp = v;
+    $("#pvExp").textContent = v || "MM/YY";
+    if(exp.classList.contains("invalid")) validatePay("exp");
+  });
+
+  cvv.addEventListener("input",function(){
+    cvv.value = cvv.value.replace(/\D/g,"").slice(0,4);
+    state.pay.cvv = cvv.value;
+    if(cvv.classList.contains("invalid")) validatePay("cvv");
+  });
+
+  var payDefs = {
+    cardName:{el:function(){return cardName;},test:function(){return cardName.value.trim().length>=2;},msg:"Enter the name on the card."},
+    cardNum:{el:function(){return cardNum;},test:function(){var d=cardNum.value.replace(/\s/g,"");return d.length>=13 && luhn(d);},msg:"Enter a valid card number."},
+    exp:{el:function(){return exp;},test:function(){return validExp(exp.value);},msg:"Enter a valid future expiry date."},
+    cvv:{el:function(){return cvv;},test:function(){return /^[0-9]{3,4}$/.test(cvv.value);},msg:"Enter a valid CVV."}
+  };
+
+  function validExp(v){
+    var m = v.match(/^(\d{2})\/(\d{2})$/);
+    if(!m) return false;
+    var mm=+m[1], yy=+m[2];
+    if(mm<1||mm>12) return false;
+    var now=new Date(), curY=now.getFullYear()%100, curM=now.getMonth()+1;
+    if(yy<curY || (yy===curY && mm<curM)) return false;
+    if(yy>curY+20) return false;
+    return true;
+  }
+
+  function validatePay(id){
+    var def = payDefs[id], el=def.el(), ok=def.test();
+    var errEl = $('[data-err="'+id+'"]');
+    errEl.textContent = ok ? "" : def.msg;
+    el.classList.toggle("invalid", !ok);
+    el.classList.toggle("valid", ok && el.value.trim()!=="");
+    return ok;
+  }
+
+  [cardName,cardNum,exp,cvv].forEach(function(el){
+    el.addEventListener("blur",function(){
+      var id = el===cardName?"cardName":el===cardNum?"cardNum":el===exp?"exp":"cvv";
+      validatePay(id);
+    });
+  });
+
+  function validatePayAll(){
+    var ok=true;
+    Object.keys(payDefs).forEach(function(id){ if(!validatePay(id)) ok=false; });
+    return ok;
+  }
+
+  /* ---------- PLACE ORDER ---------- */
+  $("#placeOrder").addEventListener("click",function(){
+    if(!validatePayAll()) return;
+    buildConfirmation();
+    goto(4);
+  });
+
+  function buildConfirmation(){
+    var oid = "#NBL-"+String(Math.floor(100000+Math.random()*900000));
+    $("#orderId").textContent = oid;
+
+    var fs = $("#finalSummary");
+    fs.innerHTML = "";
+    products.forEach(function(p){
+      var r=document.createElement("div");
+      r.className="line";
+      r.innerHTML='<span>'+p.name+' ×'+p.qty+'</span><b>'+money(p.price*p.qty)+'</b>';
+      fs.appendChild(r);
+    });
+    var add = function(label,val,cls){
+      var r=document.createElement("div");
+      r.className="line"+(cls?" "+cls:"");
+      r.innerHTML='<span>'+label+'</span><b>'+val+'</b>';
+      fs.appendChild(r);
+    };
+    add("Subtotal", money(subtotal()));
+    if(state.promo) add("Discount (SAVE10)", "-"+money(discount()), "disc");
+    add("Shipping", money(shippingFee()));
+    add("Tax (8%)", money(tax()));
+    var tot=document.createElement("div");
+    tot.className="total";
+    tot.innerHTML='<span>Total paid</span><span>'+money(grand())+'</span>';
+    fs.appendChild(tot);
+
+    var s = state.ship;
+    var last4 = (state.pay.num||"").slice(-4);
+    $("#shipRecap").innerHTML =
+      '<strong style="color:var(--text)">Shipping to</strong><br>'+
+      esc(s.fullName)+'<br>'+esc(s.address)+'<br>'+
+      esc(s.city)+', '+esc(s.zip)+'<br>'+esc(s.country)+'<br>'+
+      '<span style="color:var(--text)">'+esc(s.email)+'</span><br><br>'+
+      '<strong style="color:var(--text)">Paid with</strong> '+$("#cardBrand").textContent+' ending •••• '+last4;
+  }
+
+  function esc(v){
+    v = v==null?"":String(v);
+    return v.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});
+  }
+
+  /* ---------- NEW ORDER ---------- */
+  $("#newOrder").addEventListener("click",function(){
+    products = [
+      {id:1, name:"Aurora Wireless Headphones", desc:"Noise-cancelling · Over-ear", price:149.00, qty:1, color:"#6c8bff", icon:"headphones"},
+      {id:2, name:"Nova Smartwatch", desc:"42mm · Graphite", price:199.00, qty:1, color:"#53e0b6", icon:"watch"},
+      {id:3, name:"Pulse Bluetooth Speaker", desc:"Waterproof · 20h battery", price:79.00, qty:2, color:"#ff9f6b", icon:"speaker"}
+    ];
+    state.promo=false;
+    state.ship={}; state.pay={};
+    $("#promo").value=""; $("#promoMsg").textContent=""; $("#promoMsg").className="promomsg";
+    $("#shipForm").reset(); $("#payForm").reset();
+    $$(".err").forEach(function(e){e.textContent="";});
+    $$("input,select").forEach(function(i){i.classList.remove("valid","invalid");});
+    $("#cardBrand").textContent="CARD";
+    $("#pvNum").textContent="•••• •••• •••• ••••";
+    $("#pvName").textContent="YOUR NAME";
+    $("#pvExp").textContent="MM/YY";
+    renderCart();
+    goto(1);
+  });
+
+  /* ---------- INIT ---------- */
+  renderCart();
+  goto(1);
+})();
+</script>
+</body>
+</html>

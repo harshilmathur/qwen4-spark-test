@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Cost Calculator</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#141a2f; --panel2:#1a2140; --line:#2a3357;
+    --text:#e8ecf8; --muted:#93a0c4; --accent:#6ea8fe;
+    --c1:#6ea8fe; --c2:#3ddc97; --c3:#f6a35c; --c4:#c792ea;
+    --radius:14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%, #1b2450 0%, var(--bg) 55%);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.45; padding:24px 16px 48px;
+  }
+  .wrap{max-width:1180px; margin:0 auto;}
+  header{margin-bottom:22px;}
+  header h1{font-size:clamp(22px,3vw,30px); letter-spacing:.2px;}
+  header p{color:var(--muted); font-size:14px; margin-top:4px;}
+  .badge{display:inline-block; background:rgba(110,168,254,.12); color:var(--accent);
+    border:1px solid rgba(110,168,254,.35); padding:2px 10px; border-radius:999px;
+    font-size:12px; margin-bottom:10px;}
+  .grid{display:grid; grid-template-columns:1fr; gap:18px;}
+  @media (min-width:900px){ .grid{grid-template-columns:5fr 6fr;} }
+  .card{
+    background:linear-gradient(180deg,var(--panel) 0%, #10162a 100%);
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px;
+  }
+  .card h2{font-size:13px; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin-bottom:16px;}
+  .field{margin-bottom:18px;}
+  .field-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;}
+  .field-head label{font-size:14px; font-weight:600;}
+  .field-head .val{font-size:14px; color:var(--accent); font-variant-numeric:tabular-nums;}
+  .row{display:flex; gap:10px; align-items:center;}
+  input[type=range]{flex:1; accent-color:var(--accent); height:22px; cursor:pointer;}
+  input[type=number], select{
+    background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:8px; padding:8px 10px; font-size:14px; width:96px;
+  }
+  select{width:100%; cursor:pointer;}
+  input[type=number]:focus, select:focus{outline:2px solid rgba(110,168,254,.5); border-color:var(--accent);}
+  .plan-note{font-size:12px; color:var(--muted); margin-top:6px;}
+  /* breakdown */
+  .btable{width:100%; border-collapse:collapse; font-size:14px;}
+  .btable td{padding:9px 0; border-bottom:1px solid var(--line);}
+  .btable tr:last-child td{border-bottom:none;}
+  .btable .amt{text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;}
+  .btable .sub{color:var(--muted); font-size:12px;}
+  .dot{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:8px; vertical-align:1px;}
+  .total-row td{font-size:16px; font-weight:700; padding-top:12px; color:#fff;}
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;}
+  .stat{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:12px;}
+  .stat .k{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px;}
+  .stat .v{font-size:clamp(18px,2.4vw,24px); font-weight:700; margin-top:2px; font-variant-numeric:tabular-nums;}
+  .stat .v.accent{color:var(--accent);}
+  .charts{display:flex; flex-direction:column; gap:18px;}
+  .donut-wrap{display:flex; align-items:center; gap:18px; flex-wrap:wrap;}
+  .donut-wrap svg{flex:0 0 auto; width:180px; height:180px;}
+  .legend{flex:1; min-width:150px;}
+  .legend div{display:flex; align-items:center; justify-content:space-between; font-size:13px; padding:5px 0;}
+  .legend .name{color:var(--text);}
+  .legend .pct{color:var(--muted); font-variant-numeric:tabular-nums;}
+  #projChart svg{width:100%; height:auto; display:block;}
+  .growth-field{display:flex; align-items:center; gap:12px; margin-bottom:14px;}
+  .growth-field label{font-size:13px; color:var(--muted); white-space:nowrap;}
+  .growth-field input[type=range]{flex:1;}
+  .growth-field .val{color:var(--accent); font-size:14px; min-width:48px; text-align:right; font-variant-numeric:tabular-nums;}
+  .copy-btn{
+    display:inline-flex; align-items:center; gap:8px;
+    background:linear-gradient(180deg,#4f86e8,#3c6fd1); color:#fff; border:none;
+    padding:12px 20px; font-size:15px; font-weight:600; border-radius:10px; cursor:pointer;
+    box-shadow:0 4px 14px rgba(63,111,209,.35); transition:transform .08s ease, filter .15s ease;
+  }
+  .copy-btn:hover{filter:brightness(1.08);}
+  .copy-btn:active{transform:scale(.97);}
+  .copy-btn.done{background:linear-gradient(180deg,#2fbf83,#1f9c68); box-shadow:0 4px 14px rgba(31,156,104,.35);}
+  .copy-row{margin-top:4px;}
+  footer{color:var(--muted); font-size:12px; margin-top:26px; text-align:center;}
+  @media (max-width:430px){
+    body{padding:16px 10px 40px;}
+    .card{padding:16px;}
+    .donut-wrap svg{width:150px; height:150px;}
+    .stats{grid-template-columns:1fr 1fr;}
+    input[type=number]{width:82px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">Offline · estimates only</span>
+    <h1>☁️ Cloud Cost Calculator</h1>
+    <p>Estimate monthly spend and 12-month projection. Rates shown are sample pricing — adjust to your contract.</p>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: inputs + breakdown -->
+    <div>
+      <div class="card" style="margin-bottom:18px;">
+        <h2>Usage Inputs</h2>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="instRange">Compute instances</label>
+            <span class="val" id="instVal">8</span>
+          </div>
+          <div class="row">
+            <input type="range" id="instRange" min="0" max="100" step="1" value="8">
+            <input type="number" id="instNum" min="0" max="100" step="1" value="8" aria-label="Compute instances">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="hrsRange">Hours per month</label>
+            <span class="val" id="hrsVal">730</span>
+          </div>
+          <div class="row">
+            <input type="range" id="hrsRange" min="0" max="744" step="1" value="730">
+            <input type="number" id="hrsNum" min="0" max="744" step="1" value="730" aria-label="Hours per month">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="stoRange">Storage (GB)</label>
+            <span class="val" id="stoVal">500</span>
+          </div>
+          <div class="row">
+            <input type="range" id="stoRange" min="0" max="10000" step="50" value="500">
+            <input type="number" id="stoNum" min="0" max="100000" step="10" value="500" aria-label="Storage GB">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="bwRange">Bandwidth (GB out)</label>
+            <span class="val" id="bwVal">250</span>
+          </div>
+          <div class="row">
+            <input type="range" id="bwRange" min="0" max="5000" step="10" value="250">
+            <input type="number" id="bwNum" min="0" max="100000" step="10" value="250" aria-label="Bandwidth GB">
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:0;">
+          <div class="field-head"><label for="planSel">Support plan</label></div>
+          <select id="planSel">
+            <option value="basic" selected>Basic — free (email only)</option>
+            <option value="developer">Developer — $29/mo + 3% of usage</option>
+            <option value="business">Business — $290/mo + 5% of usage</option>
+            <option value="enterprise">Enterprise — $1,000/mo + 3% of usage</option>
+          </select>
+          <div class="plan-note" id="planNote"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Monthly Cost Breakdown</h2>
+        <table class="btable">
+          <tbody>
+            <tr>
+              <td><span class="dot" style="background:var(--c1)"></span>Compute
+                <div class="sub" id="subCompute"></div></td>
+              <td class="amt" id="amtCompute"></td>
+            </tr>
+            <tr>
+              <td><span class="dot" style="background:var(--c2)"></span>Storage
+                <div class="sub" id="subStorage"></div></td>
+              <td class="amt" id="amtStorage"></td>
+            </tr>
+            <tr>
+              <td><span class="dot" style="background:var(--c3)"></span>Bandwidth
+                <div class="sub" id="subBandwidth"></div></td>
+              <td class="amt" id="amtBandwidth"></td>
+            </tr>
+            <tr>
+              <td><span class="dot" style="background:var(--c4)"></span>Support
+                <div class="sub" id="subSupport"></div></td>
+              <td class="amt" id="amtSupport"></td>
+            </tr>
+            <tr class="total-row">
+              <td>Total / month</td>
+              <td class="amt" id="amtTotal"></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="copy-row">
+          <button class="copy-btn" id="copyBtn" type="button">📋 Copy summary</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: charts -->
+    <div class="charts">
+      <div class="card">
+        <h2>Cost Split</h2>
+        <div class="stats">
+          <div class="stat"><div class="k">Monthly total</div><div class="v accent" id="statMonthly">—</div></div>
+          <div class="stat"><div class="k">Year 1 total</div><div class="v" id="statYear1">—</div></div>
+        </div>
+        <div class="donut-wrap">
+          <div id="donutHost" aria-label="Donut chart of cost split"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+
+      <div class="card" id="projChart">
+        <h2>12-Month Projection</h2>
+        <div class="growth-field">
+          <label for="growthRange">Monthly growth</label>
+          <input type="range" id="growthRange" min="0" max="30" step="0.5" value="4">
+          <span class="val" id="growthVal">4%</span>
+        </div>
+        <div id="projHost"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Sample rates: $0.042/hr·instance · $0.10/GB·mo storage · $0.08/GB bandwidth. All computed locally in your browser.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---- Rates & plans ----
+  var COMPUTE_RATE = 0.042;   // $/hr per instance
+  var STORAGE_RATE = 0.10;    // $/GB/month
+  var BW_RATE      = 0.08;    // $/GB
+  var PLANS = {
+    basic:      { name:"Basic",      flat:0,    pct:0 },
+    developer:  { name:"Developer",  flat:29,   pct:3 },
+    business:   { name:"Business",   flat:290,  pct:5 },
+    enterprise: { name:"Enterprise", flat:1000, pct:3 }
+  };
+  var COLORS = { compute:"#6ea8fe", storage:"#3ddc97", bandwidth:"#f6a35c", support:"#c792ea" };
+
+  var fmtUSD = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+  var fmtUSD2 = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2});
+  function money(n){ return fmtUSD2.format(n); }
+
+  function $(id){ return document.getElementById(id); }
+
+  // ---- Element refs ----
+  var instRange=$("instRange"), instNum=$("instNum"), instVal=$("instVal");
+  var hrsRange=$("hrsRange"),   hrsNum=$("hrsNum"),   hrsVal=$("hrsVal");
+  var stoRange=$("stoRange"),   stoNum=$("stoNum"),   stoVal=$("stoVal");
+  var bwRange=$("bwRange"),     bwNum=$("bwNum"),     bwVal=$("bwVal");
+  var planSel=$("planSel"),     planNote=$("planNote");
+  var growthRange=$("growthRange"), growthVal=$("growthVal");
+
+  function clampNum(v,min,max){
+    v = Number(v);
+    if(!isFinite(v)) v = min;
+    return Math.min(max, Math.max(min, v));
+  }
+
+  // link slider <-> number
+  function linkPair(range, num, valEl, max){
+    range.addEventListener("input", function(){
+      num.value = range.value;
+      valEl.textContent = range.value;
+      render();
+    });
+    num.addEventListener("input", function(){
+      var v = clampNum(num.value, 0, max);
+      if(range.max == max) range.value = v;
+      if(num.value !== "" && clampNum(num.value,0,max) >= 0) {
+        valEl.textContent = String(clampNum(num.value,0,max));
+      }
+      render();
+    });
+    num.addEventListener("change", function(){
+      var v = clampNum(num.value, 0, max);
+      num.value = v; range.value = Math.min(v, Number(range.max));
+      valEl.textContent = String(v);
+      render();
+    });
+  }
+  linkPair(instRange, instNum, instVal, 100);
+  linkPair(hrsRange,  hrsNum,  hrsVal,  744);
+  linkPair(stoRange,  stoNum,  stoVal,  100000);
+  linkPair(bwRange,   bwNum,   bwVal,   100000);
+
+  growthRange.addEventListener("input", function(){
+    growthVal.textContent = Number(growthRange.value).toFixed(1).replace(/\.0$/,"") + "%";
+    render();
+  });
+  planSel.addEventListener("change", render);
+
+  // ---- Model ----
+  function computeModel(){
+    var inst = clampNum(instNum.value, 0, 100000);
+    var hrs  = clampNum(hrsNum.value, 0, 100000);
+    var sto  = clampNum(stoNum.value, 0, 1000000);
+    var bw   = clampNum(bwNum.value, 0, 1000000);
+    var plan = PLANS[planSel.value] || PLANS.basic;
+
+    var compute = inst * hrs * COMPUTE_RATE;
+    var storage = sto * STORAGE_RATE;
+    var bandwidth = bw * BW_RATE;
+    var usage = compute + storage + bandwidth;
+    var support = plan.flat + usage * (plan.pct/100);
+    var total = usage + support;
+    return {
+      inst:inst, hrs:hrs, sto:sto, bw:bw, plan:plan,
+      parts:[
+        {key:"compute",   label:"Compute",   value:compute},
+        {key:"storage",   label:"Storage",   value:storage},
+        {key:"bandwidth", label:"Bandwidth", value:bandwidth},
+        {key:"support",   label:"Support",   value:support}
+      ],
+      usage:usage, total:total
+    };
+  }
+
+  // ---- Renderers ----
+  function renderBreakdown(m){
+    $("subCompute").textContent   = m.inst + " × " + m.hrs + " hrs × $" + COMPUTE_RATE.toFixed(3) + "/hr";
+    $("subStorage").textContent   = m.sto + " GB × $" + STORAGE_RATE.toFixed(2) + "/GB";
+    $("subBandwidth").textContent = m.bw + " GB × $" + BW_RATE.toFixed(2) + "/GB";
+    $("subSupport").textContent   = m.plan.name + " plan" + (m.plan.flat ? " — $" + m.plan.flat + " + " + m.plan.pct + "%" : "");
+    var amts = {compute:$("amtCompute"), storage:$("amtStorage"), bandwidth:$("amtBandwidth"), support:$("amtSupport")};
+    m.parts.forEach(function(p){ amts[p.key].textContent = money(p.value); });
+    $("amtTotal").textContent = money(m.total);
+    $("statMonthly").textContent = money(m.total);
+
+    var growth = Number(growthRange.value)/100;
+    var y1 = 0, t = m.total;
+    for(var i=0;i<12;i++){ y1 += t; t *= (1+growth); }
+    $("statYear1").textContent = money(y1);
+
+    planNote.textContent = m.plan.flat === 0 && m.plan.pct === 0
+      ? "No support fee included."
+      : "$" + m.plan.flat.toLocaleString("en-US") + "/mo base + " + m.plan.pct + "% of usage (" + money(m.usage * m.plan.pct/100) + ").";
+  }
+
+  function renderDonut(m){
+    var host = $("donutHost"), legend = $("legend");
+    var total = m.total;
+    var segs = m.parts.filter(function(p){ return p.value > 0; });
+
+    if(total <= 0){
+      host.innerHTML = '<svg viewBox="0 0 200 200" role="img"><circle cx="100" cy="100" r="70" fill="none" stroke="#2a3357" stroke-width="24"/><text x="100" y="106" text-anchor="middle" fill="#93a0c4" font-size="16">No cost</text></svg>';
+      legend.innerHTML = '<div><span class="name">Add usage to see the split</span></div>';
+      return;
+    }
+
+    var C = 2 * Math.PI * 70;
+    var cum = 0, circles = "";
+    segs.forEach(function(p){
+      var frac = p.value / total;
+      circles += '<circle cx="100" cy="100" r="70" fill="none" stroke="' + COLORS[p.key] + '" stroke-width="24"' +
+        ' stroke-dasharray="' + (frac * C) + ' ' + C + '"' +
+        ' stroke-dashoffset="' + (-cum * C) + '"' +
+        ' transform="rotate(-90 100 100)"></circle>';
+      cum += frac;
+    });
+    host.innerHTML =
+      '<svg viewBox="0 0 200 200" role="img" aria-label="Donut chart">' +
+        circles +
+        '<text x="100" y="94" text-anchor="middle" fill="#93a0c4" font-size="11" letter-spacing="1">MONTHLY</text>' +
+        '<text x="100" y="114" text-anchor="middle" fill="#e8ecf8" font-size="15" font-weight="700">' + money(total) + '</text>' +
+      '</svg>';
+
+    var html = "";
+    m.parts.forEach(function(p){
+      var pct = total > 0 ? (p.value/total*100) : 0;
+      html += '<div><span class="name"><span class="dot" style="background:' + COLORS[p.key] + '"></span>' + p.label + '</span>' +
+              '<span class="pct">' + pct.toFixed(1) + '% · ' + money(p.value) + '</span></div>';
+    });
+    legend.innerHTML = html;
+  }
+
+  function renderProjection(m){
+    var host = $("projHost");
+    var growth = Number(growthRange.value)/100;
+    var vals = [], t = m.total;
+    for(var i=0;i<12;i++){ vals.push(t); t *= (1+growth); }
+    var maxV = Math.max.apply(null, vals.concat([1]));
+    var niceMax = Math.ceil(maxV / 50) * 50;
+
+    var W=600, H=250, L=64, R=14, T=14, B=30;
+    var plotW = W-L-R, plotH = H-T-B;
+    function x(i){ return L + (vals.length===1?plotW/2:plotW * i/(vals.length-1)); }
+    function y(v){ return T + plotH - (v/niceMax)*plotH; }
+
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="12 month projection chart" style="font-family:inherit;">';
+
+    // gridlines + y labels
+    var lines = 4;
+    for(var g=0; g<=lines; g++){
+      var v = niceMax * g / lines, gy = y(v);
+      svg += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W-R) + '" y2="' + gy + '" stroke="#2a3357" stroke-width="1" stroke-dasharray="3 4"/>';
+      svg += '<text x="' + (L-8) + '" y="' + (gy+4) + '" text-anchor="end" fill="#93a0c4" font-size="11">$' + Math.round(v).toLocaleString("en-US") + '</text>';
+    }
+
+    // area + line
+    var pts = vals.map(function(v,i){ return x(i) + "," + y(v); }).join(" ");
+    svg += '<polygon points="' + x(0) + ',' + (T+plotH) + ' ' + pts + ' ' + x(11) + ',' + (T+plotH) + '" fill="rgba(110,168,254,0.14)"/>';
+    svg += '<polyline points="' + pts + '" fill="none" stroke="#6ea8fe" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+
+    // dots + x labels
+    for(var d=0; d<12; d++){
+      svg += '<circle cx="' + x(d) + '" cy="' + y(vals[d]) + '" r="3.5" fill="#6ea8fe" stroke="#0b1020" stroke-width="1.5"/>';
+      svg += '<text x="' + x(d) + '" y="' + (H-8) + '" text-anchor="middle" fill="#93a0c4" font-size="10">M' + (d+1) + '</text>';
+    }
+    svg += '</svg>';
+
+    var yearTotal = 0; vals.forEach(function(v){ yearTotal += v; });
+    svg += '<div style="color:#93a0c4;font-size:12px;margin-top:6px;">Compounded at ' +
+           (growth*100).toFixed(1).replace(/\.0$/,"") + '%/mo · 12-month spend <strong style="color:#e8ecf8;">' +
+           money(yearTotal) + '</strong> · M12 <strong style="color:#e8ecf8;">' + money(vals[11]) + '</strong>/mo</div>';
+    host.innerHTML = svg;
+  }
+
+  function render(){
+    var m = computeModel();
+    renderBreakdown(m);
+    renderDonut(m);
+    renderProjection(m);
+  }
+
+  // ---- Copy summary ----
+  function buildSummary(){
+    var m = computeModel();
+    var growth = Number(growthRange.value)/100;
+    var lines = [];
+    lines.push("CLOUD COST ESTIMATE — " + new Date().toISOString().slice(0,10));
+    lines.push("----------------------------------------");
+    lines.push("Compute:   " + m.inst + " instances × " + m.hrs + " hrs × $" + COMPUTE_RATE.toFixed(3) + "/hr = " + money(m.parts[0].value));
+    lines.push("Storage:   " + m.sto + " GB × $" + STORAGE_RATE.toFixed(2) + "/GB  = " + money(m.parts[1].value));
+    lines.push("Bandwidth: " + m.bw + " GB × $" + BW_RATE.toFixed(2) + "/GB     = " + money(m.parts[2].value));
+    lines.push("Support:   " + m.plan.name + " plan                    = " + money(m.parts[3].value));
+    lines.push("----------------------------------------");
+    lines.push("MONTHLY TOTAL: " + money(m.total));
+    var proj = [], t = m.total;
+    for(var i=0;i<12;i++){ proj.push(t); t *= (1+growth); }
+    var y1 = 0; proj.forEach(function(v){ y1 += v; });
+    lines.push("12-month projection @" + (growth*100).toFixed(1).replace(/\.0$/,"") + "%/mo growth: " + money(y1) + " (M12: " + money(proj[11]) + "/mo)");
+    return lines.join("\n");
+  }
+
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function(resolve, reject){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly","");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      ta.style.top = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch(e){ ok = false; }
+      document.body.removeChild(ta);
+      ok ? resolve() : reject(new Error("copy failed"));
+    });
+  }
+
+  var copyBtn = $("copyBtn");
+  copyBtn.addEventListener("click", function(){
+    var original = copyBtn.textContent;
+    copyText(buildSummary()).then(function(){
+      copyBtn.textContent = "✓ Copied!";
+      copyBtn.classList.add("done");
+    }).catch(function(){
+      copyBtn.textContent = "Copy failed";
+    }).then(function(){
+      setTimeout(function(){
+        copyBtn.textContent = original;
+        copyBtn.classList.remove("done");
+      }, 1600);
+    });
+  });
+
+  // init
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+ts,engine,model,token_source,page,ok,ttft_s,wall_s,in_tokens,out_tokens,reasoning_tokens,decode_tok_s,html_bytes,detail
+2026-12-06T12:24:54+00:00,opus48-cli-high,claude-opus-4-8,usage,analytics_dashboard,1,2.092,172.65,417,17871,,104.8,36685,
+2026-12-06T12:32:29+00:00,opus48-cli-high,claude-opus-4-8,usage,checkout_flow,1,1.514,128.87,413,13443,,105.6,30000,
+2026-12-06T12:31:33+00:00,opus48-cli-high,claude-opus-4-8,usage,data_story,1,1.723,130.04,413,11928,,93.0,22996,
+2026-12-06T12:24:54+00:00,opus48-cli-high,claude-opus-4-8,usage,kanban,1,2.14,97.51,376,10127,,106.2,21972,
+2026-12-06T12:29:09+00:00,opus48-cli-high,claude-opus-4-8,usage,markdown_editor,1,1.608,228.9,411,20817,,91.6,11423,
+2026-12-06T12:30:41+00:00,opus48-cli-high,claude-opus-4-8,usage,pomodoro,1,1.647,107.83,411,11281,,106.2,24546,
+2026-12-06T12:27:47+00:00,opus48-cli-high,claude-opus-4-8,usage,portfolio,1,1.559,174.49,386,17217,,99.6,38780,
+2026-12-06T12:27:44+00:00,opus48-cli-high,claude-opus-4-8,usage,pricing_calculator,1,1.431,101.49,406,10341,,103.3,20788,
+2026-12-06T12:24:54+00:00,opus48-cli-high,claude-opus-4-8,usage,saas_landing,1,2.197,159.01,413,15282,,97.5,33097,
+2026-12-06T12:26:32+00:00,opus48-cli-high,claude-opus-4-8,usage,snake_game,1,1.718,71.91,369,7314,,104.2,14869,
+2026-12-06T12:27:33+00:00,opus48-cli-high,claude-opus-4-8,usage,solar_system,1,1.726,95.73,382,9696,,103.1,18714,
+2026-12-06T12:29:25+00:00,opus48-cli-high,claude-opus-4-8,usage,weather_app,1,1.768,127.96,401,11856,,94.0,21725,

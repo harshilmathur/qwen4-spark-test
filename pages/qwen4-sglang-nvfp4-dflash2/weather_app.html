@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkyCast — Weather</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:#fff;min-height:100vh;background:#274b8f;transition:background 900ms ease;
+    text-shadow:0 1px 10px rgba(0,0,0,.15);
+  }
+  /* ---------- condition / time-of-day skies ---------- */
+  body.sky-sun-day  {background:linear-gradient(165deg,#1668c8 0%,#4aa3e8 55%,#9fd4f5 100%)}
+  body.sky-sun-night{background:linear-gradient(165deg,#070d24 0%,#16264f 60%,#28406e 100%)}
+  body.sky-cloud-day  {background:linear-gradient(165deg,#54718f 0%,#7e97ad 60%,#b3c4d2 100%)}
+  body.sky-cloud-night{background:linear-gradient(165deg,#1a2233 0%,#2d3b52 60%,#465871 100%)}
+  body.sky-rain-day  {background:linear-gradient(165deg,#33506f 0%,#54718f 60%,#7d97ad 100%)}
+  body.sky-rain-night{background:linear-gradient(165deg,#0d1626 0%,#1f2f47 60%,#324a63 100%)}
+  body.sky-snow-day  {background:linear-gradient(165deg,#4f6d94 0%,#84a3c2 60%,#c3d6e8 100%)}
+  body.sky-snow-night{background:linear-gradient(165deg,#1c2740 0%,#3a4f74 60%,#647d9f 100%)}
+  body.sky-storm-day  {background:linear-gradient(165deg,#232f45 0%,#3c4c66 60%,#5f7089 100%)}
+  body.sky-storm-night{background:linear-gradient(165deg,#0a0f1c 0%,#1a2334 60%,#2c3950 100%)}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(1100px 560px at 82% -8%,rgba(255,255,255,.16),transparent 60%)}
+  /* ---------- stars ---------- */
+  #stars{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease;z-index:0}
+  body.night #stars{opacity:1}
+  #stars i{position:absolute;background:#fff;border-radius:50%;animation:twinkle 3s ease-in-out infinite alternate}
+  @keyframes twinkle{from{opacity:.15}to{opacity:.95}}
+  /* ---------- layout ---------- */
+  .app{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:22px 20px 46px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand h1{font-size:24px;font-weight:700;letter-spacing:.4px}
+  .brand p{font-size:12px;opacity:.75}
+  .logo{width:42px;height:42px;flex:none}
+  .unit{display:flex;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);
+    border-radius:999px;padding:3px;backdrop-filter:blur(8px)}
+  .unit button{border:0;background:transparent;color:#fff;font:600 14px inherit;padding:6px 16px;
+    border-radius:999px;cursor:pointer;transition:background .2s}
+  .unit button.on{background:rgba(255,255,255,.9);color:#1d3252;text-shadow:none}
+  .layout{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:start}
+  main{display:grid;gap:18px;min-width:0}
+  .card{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:18px;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 34px rgba(0,0,0,.18);
+    padding:18px}
+  .cardTitle{font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;opacity:.8;margin-bottom:12px}
+  /* ---------- sidebar / city switcher ---------- */
+  .side{position:sticky;top:18px}
+  .search{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.18);
+    border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:9px 12px;margin-bottom:12px}
+  .search svg{flex:none;opacity:.8}
+  .search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:14px inherit}
+  .search input::placeholder{color:rgba(255,255,255,.6)}
+  .cityList{display:flex;flex-direction:column;gap:6px}
+  .cityBtn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;
+    padding:10px 12px;border-radius:12px;background:transparent;border:1px solid transparent;
+    color:#fff;cursor:pointer;text-align:left;font:inherit;transition:background .15s,border-color .15s}
+  .cityBtn:hover{background:rgba(255,255,255,.12)}
+  .cityBtn.on{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.45)}
+  .cityBtn .cn{font-weight:600;font-size:14px}
+  .cityBtn .cc{display:block;font-size:11px;opacity:.7;font-weight:400}
+  .cityBtn .ct{font-weight:700;font-size:15px;white-space:nowrap}
+  .hint{font-size:13px;opacity:.7;padding:6px 4px}
+  /* ---------- current card ---------- */
+  .current{display:grid;grid-template-columns:1fr 230px;gap:10px;align-items:center}
+  .current h2{font-size:26px;font-weight:700}
+  .sub{font-size:13px;opacity:.75;margin-top:2px}
+  .big{font-size:clamp(58px,8vw,92px);font-weight:200;line-height:1.05;margin:8px 0 2px}
+  .cond{font-size:18px;font-weight:600;opacity:.92;margin-bottom:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 12px;font-size:13px}
+  .chip svg{flex:none;opacity:.9}
+  .chip b{font-weight:700}
+  .illo-wrap{display:flex;align-items:center;justify-content:center}
+  .illo{width:220px;height:220px}
+  /* ---------- illustration animation ---------- */
+  .rays{transform-origin:100px 100px;animation:spin 26s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .core{transform-box:fill-box;transform-origin:center;animation:breathe 4.5s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .drift{animation:drift 6s ease-in-out infinite}
+  @keyframes drift{0%,100%{transform:translateX(0)}50%{transform:translateX(9px)}}
+  .drop{animation:fall 1.15s linear infinite}
+  @keyframes fall{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(46px);opacity:0}}
+  .flake{animation:flakeFall 2.6s linear infinite}
+  @keyframes flakeFall{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(7px,44px);opacity:0}}
+  .bolt{animation:flash 3.4s linear infinite}
+  @keyframes flash{0%,84%,100%{opacity:.12}86%,90%{opacity:1}88%{opacity:.3}}
+  /* ---------- hourly chart ---------- */
+  #chart{overflow-x:auto}
+  #chart svg{display:block;width:100%;min-width:640px;height:auto}
+  .c-grid{stroke:rgba(255,255,255,.25);stroke-dasharray:3 5}
+  .c-txt{fill:rgba(255,255,255,.85);font-size:13px}
+  .c-txt.dim{fill:rgba(255,255,255,.6)}
+  .now-ring{transform-box:fill-box;transform-origin:center;animation:ping 2s ease-out infinite}
+  @keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+  /* ---------- 7-day forecast ---------- */
+  .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+  .day{display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(255,255,255,.09);
+    border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 8px}
+  .day .dname{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;opacity:.85}
+  .day .mini{width:40px;height:40px}
+  .day .temps{display:flex;gap:8px;align-items:baseline;font-size:14px}
+  .day .hi{font-weight:700}
+  .day .lo{opacity:.65}
+  .day .bar{position:relative;width:100%;height:5px;border-radius:99px;background:rgba(0,0,0,.28);overflow:hidden}
+  .day .bar span{position:absolute;top:0;bottom:0;border-radius:99px;
+    background:linear-gradient(90deg,#6ec6ff,#ffd45e,#ff8a5c)}
+  /* ---------- responsive ---------- */
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr}
+    .side{position:static}
+    .cityList{flex-direction:row;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+    .cityBtn{width:auto;flex:none}
+    .current{grid-template-columns:1fr;grid-template-rows:auto auto}
+    .illo-wrap{order:-1}
+    .illo{width:160px;height:160px}
+  }
+  @media (max-width:640px){
+    .app{padding:14px 12px 34px}
+    .card{padding:14px;border-radius:15px}
+    .days{grid-template-columns:1fr}
+    .day{flex-direction:row;padding:10px 12px}
+    .day .dname{width:52px;text-align:left}
+    .day .mini{width:32px;height:32px}
+    .day .bar{flex:1}
+    .day .temps{min-width:74px;justify-content:flex-end}
+    .big{font-size:64px}
+  }
+</style>
+</head>
+<body class="sky-sun-day">
+<div id="stars" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="19" cy="18" r="9" fill="#ffd45e"/>
+        <g stroke="#ffd45e" stroke-width="2.4" stroke-linecap="round">
+          <line x1="19" y1="3" x2="19" y2="7"/><line x1="19" y1="29" x2="19" y2="33"/>
+          <line x1="4" y1="18" x2="8" y2="18"/><line x1="30" y1="18" x2="34" y2="18"/>
+          <line x1="8.4" y1="7.4" x2="11.2" y2="10.2"/><line x1="26.8" y1="25.8" x2="29.6" y2="28.6"/>
+          <line x1="29.6" y1="7.4" x2="26.8" y2="10.2"/><line x1="11.2" y1="25.8" x2="8.4" y2="28.6"/>
+        </g>
+        <g fill="#f2f7fc">
+          <circle cx="27" cy="30" r="7"/><circle cx="35" cy="28" r="8"/><circle cx="41" cy="33" r="6"/>
+          <rect x="21" y="31" width="24" height="8" rx="4"/>
+        </g>
+      </svg>
+      <div>
+        <h1>SkyCast</h1>
+        <p>Offline demo · built-in mock data</p>
+      </div>
+    </div>
+    <div class="unit" role="group" aria-label="Temperature unit">
+      <button type="button" data-u="C" class="on">°C</button>
+      <button type="button" data-u="F">°F</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="card side" aria-label="City switcher">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="5" fill="none" stroke="#fff" stroke-width="1.8"/>
+          <line x1="11" y1="11" x2="14.5" y2="14.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <input id="q" type="text" placeholder="Search cities…" autocomplete="off" aria-label="Search cities">
+      </div>
+      <div id="cityList" class="cityList"></div>
+      <p id="noMatch" class="hint" hidden>No cities match your search.</p>
+    </aside>
+
+    <main>
+      <section class="card current" aria-label="Current conditions">
+        <div>
+          <h2 id="cityName"></h2>
+          <p id="meta" class="sub"></p>
+          <div id="bigTemp" class="big"></div>
+          <div id="condLabel" class="cond"></div>
+          <div id="chips" class="chips"></div>
+        </div>
+        <div id="illo" class="illo-wrap"></div>
+      </section>
+
+      <section class="card" aria-label="Hourly temperature">
+        <h3 class="cardTitle">Hourly temperature — today</h3>
+        <div id="chart"></div>
+      </section>
+
+      <section class="card" aria-label="7-day forecast">
+        <h3 class="cardTitle">7-day forecast</h3>
+        <div id="days" class="days"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= mock data ================= */
+  var CITIES=[
+    {id:"sf", name:"San Francisco", country:"United States", offset:-7, weather:"cloud", base:16, amp:4, humidity:76, wind:19},
+    {id:"nyc",name:"New York",      country:"United States", offset:-4, weather:"sun",   base:25, amp:6, humidity:52, wind:11},
+    {id:"ldn",name:"London",        country:"United Kingdom",offset: 1, weather:"rain",  base:13, amp:4, humidity:88, wind:24},
+    {id:"rk", name:"Reykjavík",     country:"Iceland",       offset: 0, weather:"snow",  base:-2, amp:3, humidity:81, wind:31},
+    {id:"sin",name:"Singapore",     country:"Singapore",     offset: 8, weather:"storm", base:28, amp:4, humidity:90, wind:14},
+    {id:"tky",name:"Tokyo",         country:"Japan",         offset: 9, weather:"sun",   base:20, amp:6, humidity:60, wind:13}
+  ];
+  var META={sun:"Sunny",cloud:"Cloudy",rain:"Rain",snow:"Snow",storm:"Thunderstorms"};
+  var WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};}
+  function hash(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0;}return h;}
+
+  CITIES.forEach(function(c){
+    var rnd=mulberry32(hash(c.id));
+    c.hourly=[];
+    for(var h=0;h<24;h++){
+      c.hourly.push(c.base + c.amp*Math.cos((h-14)/24*2*Math.PI) + (rnd()-0.5)*2);
+    }
+    var pool=[c.weather,c.weather,c.weather,"cloud","rain"];
+    var today=new Date().getDay();
+    c.daily=[];
+    for(var d=0;d<7;d++){
+      var w=pool[Math.floor(rnd()*pool.length)];
+      var hi=c.base+c.amp+(rnd()-0.5)*4+(w==="sun"?1.6:w==="cloud"?-1:w==="rain"?-2:0.4);
+      var lo=hi-(4+rnd()*4);
+      c.daily.push({name:d===0?"Today":WD[(today+d)%7],weather:w,hi:hi,lo:lo});
+    }
+  });
+
+  /* ================= state & helpers ================= */
+  var state={city:"sf",unit:"C",q:""};
+  var currentCity=null,lastPhase=null;
+
+  function localMinutes(offset){
+    var n=new Date();
+    return ((n.getUTCHours()*60+n.getUTCMinutes()+offset*60)%1440+1440)%1440;
+  }
+  function show(v){return state.unit==="C"?v:v*9/5+32;}
+  function fmtT(v){return Math.round(show(v))+"°";}
+  function pad2(n){return (n<10?"0":"")+n;}
+
+  /* ================= svg builders ================= */
+  function raysS(cx,cy,r1,r2,n){
+    var s="";
+    for(var i=0;i<n;i++){
+      var a=i/n*2*Math.PI;
+      s+='<line x1="'+(cx+r1*Math.cos(a)).toFixed(1)+'" y1="'+(cy+r1*Math.sin(a)).toFixed(1)+
+         '" x2="'+(cx+r2*Math.cos(a)).toFixed(1)+'" y2="'+(cy+r2*Math.sin(a)).toFixed(1)+'"/>';
+    }
+    return s;
+  }
+  function cloudG(x,y,s,fill,cls){
+    return '<g transform="translate('+x+','+y+') scale('+s+')"><g class="'+cls+'" fill="'+fill+'">'+
+      '<circle cx="-34" cy="6" r="22"/><circle cx="0" cy="-10" r="28"/><circle cx="34" cy="6" r="20"/>'+
+      '<rect x="-52" y="4" width="104" height="24" rx="12"/></g></g>';
+  }
+  function drops(n,x0,y0,spread){
+    var s="";
+    for(var i=0;i<n;i++){
+      var x=x0+i*(spread/(n-1));
+      s+='<line class="drop" style="animation-delay:'+(i*0.18).toFixed(2)+'s" x1="'+x+'" y1="'+y0+
+         '" x2="'+(x-4)+'" y2="'+(y0+13)+'" stroke="#bfe3ff" stroke-width="3.5" stroke-linecap="round"/>';
+    }
+    return s;
+  }
+  function flakes(n,x0,y0,spread){
+    var s="";
+    for(var i=0;i<n;i++){
+      var x=x0+i*(spread/(n-1));
+      s+='<circle class="flake" style="animation-delay:'+(i*0.42).toFixed(2)+'s" cx="'+x+'" cy="'+y0+
+         '" r="3.2" fill="#ffffff"/>';
+    }
+    return s;
+  }
+  var DEFS='<defs>'+
+    '<radialGradient id="gSun"><stop offset="0%" stop-color="#fff6cf"/><stop offset="100%" stop-color="#ffb32b"/></radialGradient>'+
+    '<linearGradient id="gCl" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#d5e1ec"/></linearGradient>'+
+    '<linearGradient id="gSt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93a3b8"/><stop offset="100%" stop-color="#5a6a80"/></linearGradient>'+
+    '</defs>';
+
+  function illo(w){
+    if(w==="sun"){
+      return '<svg class="illo" viewBox="0 0 200 200" role="img" aria-label="Sunny">'+DEFS+
+        '<g class="rays" stroke="#ffd45e" stroke-width="6" stroke-linecap="round">'+raysS(100,100,54,76,12)+'</g>'+
+        '<circle class="core" cx="100" cy="100" r="42" fill="url(#gSun)"/></svg>';
+    }
+    if(w==="cloud"){
+      return '<svg class="illo" viewBox="0 0 200 200" role="img" aria-label="Cloudy">'+DEFS+
+        '<circle class="core" cx="134" cy="64" r="25" fill="#ffcf5c"/>'+
+        '<g class="rays" stroke="#ffcf5c" stroke-width="5" stroke-linecap="round" style="transform-origin:134px 64px;animation-duration:18s">'+raysS(134,64,31,42,8)+'</g>'+
+        cloudG(98,118,1,"url(#gCl)","drift")+'</svg>';
+    }
+    if(w==="rain"){
+      return '<svg class="illo" viewBox="0 0 200 200" role="img" aria-label="Rain">'+DEFS+
+        cloudG(100,80,1.05,"url(#gCl)","drift")+drops(6,62,126,76)+'</svg>';
+    }
+    if(w==="snow"){
+      return '<svg class="illo" viewBox="0 0 200 200" role="img" aria-label="Snow">'+DEFS+
+        cloudG(100,80,1.05,"url(#gCl)","drift")+flakes(6,62,128,76)+'</svg>';
+    }
+    /* storm */
+    return '<svg class="illo" viewBox="0 0 200 200" role="img" aria-label="Thunderstorms">'+DEFS+
+      cloudG(100,74,1.05,"url(#gSt)","drift")+
+      drops(4,58,120,40)+
+      '<polygon class="bolt" points="112,110 92,148 106,148 96,182 130,138 114,138 126,110" fill="#ffd84d" stroke="#fff3b0" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  }
+
+  function miniIcon(w){
+    var inner="";
+    function mc(f){return '<g fill="'+f+'"><circle cx="12" cy="14" r="5.5"/><circle cx="18.5" cy="11.5" r="6.5"/>'+
+      '<circle cx="23.5" cy="15.5" r="4.5"/><rect x="7.5" y="14.5" width="19" height="6.5" rx="3.25"/></g>';}
+    if(w==="sun"){
+      inner='<circle cx="16" cy="16" r="6.5" fill="#ffd45e"/>'+
+        '<g stroke="#ffd45e" stroke-width="2" stroke-linecap="round">'+raysS(16,16,9,12.5,8)+'</g>';
+    }else if(w==="cloud"){inner=mc("#e8eef6");}
+    else if(w==="rain"){
+      inner=mc("#dfe8f2")+'<g stroke="#8fd0ff" stroke-width="2" stroke-linecap="round">'+
+        '<line x1="11" y1="23" x2="9.5" y2="27"/><line x1="16" y1="23" x2="14.5" y2="27"/><line x1="21" y1="23" x2="19.5" y2="27"/></g>';
+    }else if(w==="snow"){
+      inner=mc("#dfe8f2")+'<g fill="#ffffff"><circle cx="11" cy="25" r="1.6"/><circle cx="16" cy="26.5" r="1.6"/><circle cx="21" cy="25" r="1.6"/></g>';
+    }else{
+      inner=mc("#a9b8cb")+'<polygon points="17,21 12.5,28 15.5,28 13.5,31.5 20,25.5 16.8,25.5 19,21" fill="#ffd84d"/>';
+    }
+    return '<svg class="mini" viewBox="0 0 32 32" aria-hidden="true">'+inner+'</svg>';
+  }
+
+  /* ================= chart ================= */
+  function smoothPath(p){
+    var d="M"+p[0][0].toFixed(1)+","+p[0][1].toFixed(1);
+    for(var i=0;i<p.length-1;i++){
+      var p0=p[Math.max(0,i-1)],p1=p[i],p2=p[i+1],p3=p[Math.min(p.length-1,i+2)];
+      var c1x=p1[0]+(p2[0]-p0[0])/6,c1y=p1[1]+(p2[1]-p0[1])/6;
+      var c2x=p2[0]-(p3[0]-p1[0])/6,c2y=p2[1]-(p3[1]-p1[1])/6;
+      d+="C"+c1x.toFixed(1)+","+c1y.toFixed(1)+" "+c2x.toFixed(1)+","+c2y.toFixed(1)+" "+p2[0].toFixed(1)+","+p2[1].toFixed(1);
+    }
+    return d;
+  }
+
+  function chartSVG(c,lh){
+    var W=760,H=232,L=46,R=740,T=36,B=182;
+    var temps=c.hourly,mn=Infinity,mx=-Infinity;
+    temps.forEach(function(v){if(v<mn)mn=v;if(v>mx)mx=v;});
+    var pad=(mx-mn)*0.25+0.5;mn-=pad;mx+=pad;
+    function X(i){return L+i*(R-L)/23;}
+    function Y(v){return T+(mx-v)/(mx-mn)*(B-T);}
+    var pts=temps.map(function(v,i){return [X(i),Y(v)];});
+    var line=smoothPath(pts);
+    var area=line+" L"+R+","+(B+20)+" L"+L+","+(B+20)+" Z";
+    var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Hourly temperature chart">'+
+      '<defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1">'+
+      '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.4"/>'+
+      '<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>';
+    for(var g=0;g<4;g++){
+      var gv=mn+(g/3)*(mx-mn),gy=Y(gv);
+      s+='<line class="c-grid" x1="'+L+'" y1="'+gy.toFixed(1)+'" x2="'+R+'" y2="'+gy.toFixed(1)+'"/>'+
+         '<text class="c-txt dim" x="'+(L-8)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end">'+fmtT(gv)+'</text>';
+    }
+    s+='<line class="c-grid" x1="'+X(lh).toFixed(1)+'" y1="'+T+'" x2="'+X(lh).toFixed(1)+'" y2="'+(B+14)+'" stroke="rgba(255,255,255,.45)"/>';
+    s+='<path d="'+area+'" fill="url(#gArea)"/>';
+    s+='<path d="'+line+'" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>';
+    for(var i=0;i<24;i++){
+      s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(temps[i]).toFixed(1)+'" r="3" fill="#ffffff" opacity="0.9"/>';
+      if(i%3===0){
+        var anch=i===0?"start":(i===21?"end":"middle");
+        s+='<text class="c-txt" x="'+X(i).toFixed(1)+'" y="'+(Y(temps[i])-13).toFixed(1)+'" text-anchor="'+anch+'" font-weight="600">'+fmtT(temps[i])+'</text>'+
+           '<text class="c-txt dim" x="'+X(i).toFixed(1)+'" y="'+(B+34)+'" text-anchor="'+anch+'">'+pad2(i)+':00</text>';
+      }
+    }
+    s+='<circle class="now-ring" cx="'+X(lh).toFixed(1)+'" cy="'+Y(temps[lh]).toFixed(1)+'" r="7" fill="none" stroke="#ffffff" stroke-width="2"/>'+
+       '<circle cx="'+X(lh).toFixed(1)+'" cy="'+Y(temps[lh]).toFixed(1)+'" r="5.5" fill="#ffffff" stroke="#1d3252" stroke-width="2"/>'+
+       '<text class="c-txt" x="'+X(lh).toFixed(1)+'" y="'+(T-12)+'" text-anchor="middle" font-weight="700">Now · '+pad2(lh)+':00</text>';
+    s+="</svg>";
+    return s;
+  }
+
+  /* ================= render ================= */
+  var starsEl=document.getElementById("stars");
+  function buildStars(){
+    var s="";
+    for(var i=0;i<70;i++){
+      var sz=(Math.random()*2+1).toFixed(1);
+      s+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+
+         '%;width:'+sz+'px;height:'+sz+'px;animation-delay:'+(Math.random()*4).toFixed(2)+
+         's;animation-duration:'+(2+Math.random()*3).toFixed(2)+'s"></i>';
+    }
+    starsEl.innerHTML=s;
+  }
+
+  function cityTempAt(c){return c.hourly[Math.floor(localMinutes(c.offset)/60)];}
+
+  function renderCities(){
+    var q=state.q.trim().toLowerCase();
+    var list=CITIES.filter(function(c){
+      return c.name.toLowerCase().indexOf(q)>-1||c.country.toLowerCase().indexOf(q)>-1;
+    });
+    document.getElementById("noMatch").hidden=list.length>0;
+    var html=list.map(function(c){
+      return '<button type="button" class="cityBtn'+(c.id===state.city?" on":"")+'" data-id="'+c.id+'">'+
+        '<span><span class="cn">'+c.name+'</span><span class="cc">'+c.country+'</span></span>'+
+        '<span class="ct">'+fmtT(cityTempAt(c))+'</span></button>';
+    }).join("");
+    document.getElementById("cityList").innerHTML=html;
+  }
+
+  function render(){
+    var c=CITIES.filter(function(x){return x.id===state.city;})[0]||CITIES[0];
+    currentCity=c;
+    var lm=localMinutes(c.offset),lh=Math.floor(lm/60);
+    var phase=(lh>=6&&lh<19)?"day":"night";
+    lastPhase=phase;
+
+    document.body.className="sky-"+c.weather+"-"+phase+(phase==="night"?" night":"");
+
+    var temp=c.hourly[lh];
+    var feels=temp-(c.wind>=20?2:0)-(c.humidity>=75?1:0)+(c.weather==="sun"?1:0);
+
+    document.getElementById("cityName").textContent=c.name;
+    document.getElementById("meta").textContent=c.country+" · "+pad2(lh)+":"+pad2(lm%60)+" local time";
+    document.getElementById("bigTemp").textContent=Math.round(show(temp))+"°"+state.unit;
+    document.getElementById("condLabel").textContent=META[c.weather];
+    document.getElementById("illo").innerHTML=illo(c.weather);
+
+    var drop='<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.2 4.6 6 7.8 6 11a6 6 0 1 1-12 0c0-3.2 2.8-6.4 6-11z" fill="currentColor"/></svg>';
+    var wind='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h9a2.5 2.5 0 1 0-2.4-3.2"/><path d="M3 12h13.5a2.5 2.5 0 1 1-2.4 3.2"/><path d="M3 16h6"/></svg>';
+    var thermo='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 5a2 2 0 0 0-4 0v8.6a4.4 4.4 0 1 0 4 0z"/><circle cx="12" cy="17" r="1.6" fill="currentColor" stroke="none"/></svg>';
+    document.getElementById("chips").innerHTML=
+      '<span class="chip">'+thermo+'Feels <b>'+fmtT(feels)+'</b></span>'+
+      '<span class="chip">'+drop+'Humidity <b>'+c.humidity+'%</b></span>'+
+      '<span class="chip">'+wind+'Wind <b>'+Math.round(c.wind)+' km/h</b></span>';
+
+    document.getElementById("chart").innerHTML=chartSVG(c,lh);
+
+    var wMin=Infinity,wMax=-Infinity;
+    c.daily.forEach(function(d){if(d.lo<wMin)wMin=d.lo;if(d.hi>wMax)wMax=d.hi;});
+    var span=wMax-wMin||1;
+    document.getElementById("days").innerHTML=c.daily.map(function(d){
+      var left=((d.lo-wMin)/span*100).toFixed(1);
+      var width=Math.max(8,(d.hi-d.lo)/span*100).toFixed(1);
+      return '<div class="day"><div class="dname">'+d.name+'</div>'+miniIcon(d.weather)+
+        '<div class="temps"><span class="hi">'+fmtT(d.hi)+'</span><span class="lo">'+fmtT(d.lo)+'</span></div>'+
+        '<div class="bar"><span style="left:'+left+'%;width:'+width+'%"></span></div></div>';
+    }).join("");
+
+    renderCities();
+  }
+
+  /* ================= events ================= */
+  document.getElementById("cityList").addEventListener("click",function(e){
+    var btn=e.target.closest(".cityBtn");
+    if(!btn)return;
+    state.city=btn.getAttribute("data-id");
+    render();
+  });
+
+  var qInput=document.getElementById("q");
+  qInput.addEventListener("input",function(){state.q=qInput.value;renderCities();});
+  qInput.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){
+      var first=document.querySelector(".cityBtn");
+      if(first){state.city=first.getAttribute("data-id");render();}
+    }
+  });
+
+  document.querySelectorAll(".unit button").forEach(function(b){
+    b.addEventListener("click",function(){
+      state.unit=b.getAttribute("data-u");
+      document.querySelectorAll(".unit button").forEach(function(x){x.classList.toggle("on",x===b);});
+      render();
+    });
+  });
+
+  /* keep the clock honest (refresh light-weight, re-render on day/night flip) */
+  setInterval(function(){
+    if(!currentCity)return;
+    var lm=localMinutes(currentCity.offset),lh=Math.floor(lm/60);
+    var phase=(lh>=6&&lh<19)?"day":"night";
+    document.getElementById("meta").textContent=currentCity.country+" · "+pad2(lh)+":"+pad2(lm%60)+" local time";
+    if(phase!==lastPhase){render();}
+  },30000);
+
+  /* ================= init ================= */
+  buildStars();
+  render();
+})();
+</script>
+</body>
+</html>

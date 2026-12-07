@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relay — Slack threads into tracked engineering tickets</title>
+<style>
+  :root{
+    --bg:#0b0e14;
+    --bg-2:#11151f;
+    --surface:#161b27;
+    --surface-2:#1d2433;
+    --border:#28303f;
+    --text:#e8ecf4;
+    --muted:#94a0b8;
+    --accent:#6c8cff;
+    --accent-2:#8b5cf6;
+    --accent-glow:rgba(108,140,255,.35);
+    --green:#4ade80;
+    --amber:#fbbf24;
+    --radius:14px;
+    --max:1120px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.6;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  img,svg{display:block}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  section{padding:96px 0}
+  h1,h2,h3{line-height:1.15;letter-spacing:-.02em}
+  .kicker{
+    display:inline-block;font-size:12px;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--accent);
+    background:rgba(108,140,255,.1);border:1px solid rgba(108,140,255,.25);
+    padding:5px 12px;border-radius:999px;margin-bottom:18px;
+  }
+  .section-head{max-width:640px;margin-bottom:56px}
+  .section-head h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:12px}
+  .section-head p{color:var(--muted);font-size:17px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-size:15px;font-weight:600;padding:12px 22px;border-radius:10px;
+    cursor:pointer;border:none;transition:transform .15s ease,box-shadow .15s ease,background .15s ease;
+    white-space:nowrap;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
+    box-shadow:0 6px 24px -6px var(--accent-glow);
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px -6px var(--accent-glow)}
+  .btn-ghost{
+    background:transparent;color:var(--text);border:1px solid var(--border);
+  }
+  .btn-ghost:hover{border-color:var(--accent);background:rgba(108,140,255,.06)}
+
+  /* ---------- Nav ---------- */
+  .nav{
+    position:sticky;top:0;z-index:100;
+    background:rgba(11,14,20,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid transparent;transition:border-color .25s;
+  }
+  .nav.scrolled{border-bottom-color:var(--border)}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:66px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+  .logo-mark{
+    width:30px;height:30px;border-radius:8px;position:relative;flex-shrink:0;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  }
+  .logo-mark::after{
+    content:"";position:absolute;inset:0;margin:auto;width:14px;height:3px;
+    background:#fff;border-radius:2px;box-shadow:0 -6px 0 -0.5px rgba(255,255,255,.85),0 6px 0 -0.5px rgba(255,255,255,.85);
+  }
+  .nav-links{display:flex;align-items:center;gap:32px;font-size:14.5px;font-weight:500;color:var(--muted)}
+  .nav-links a:hover{color:var(--text)}
+  .nav-cta{display:flex;align-items:center;gap:14px}
+  .nav-cta .btn{padding:9px 18px;font-size:14px}
+  .hamburger{
+    display:none;background:none;border:none;cursor:pointer;padding:8px;
+  }
+  .hamburger span{display:block;width:22px;height:2px;background:var(--text);margin:5px 0;border-radius:2px;transition:transform .25s,opacity .25s}
+  .hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .hamburger.open span:nth-child(2){opacity:0}
+  .hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  .mobile-menu{
+    display:none;flex-direction:column;gap:4px;padding:12px 24px 20px;
+    border-top:1px solid var(--border);background:var(--bg);
+  }
+  .mobile-menu a{padding:11px 4px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--bg-2)}
+  .mobile-menu a:last-child{border-bottom:none;color:var(--accent);font-weight:600}
+  .mobile-menu.show{display:flex}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:88px 0 72px;position:relative}
+  .hero::before{
+    content:"";position:absolute;top:-120px;left:50%;transform:translateX(-50%);
+    width:900px;height:520px;pointer-events:none;
+    background:radial-gradient(closest-side,rgba(108,140,255,.16),transparent);
+  }
+  .hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;position:relative}
+  .hero h1{font-size:clamp(34px,4.6vw,56px);margin-bottom:20px}
+  .hero h1 .grad{
+    background:linear-gradient(120deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero p.sub{color:var(--muted);font-size:18px;max-width:480px;margin-bottom:32px}
+  .hero-actions{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:34px}
+  .hero-meta{display:flex;gap:26px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+  .hero-meta span{display:flex;align-items:center;gap:7px}
+  .check{width:16px;height:16px;border-radius:50%;background:rgba(74,222,128,.15);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  .check svg{width:9px;height:9px}
+
+  /* Product mock */
+  .mock{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    box-shadow:0 30px 80px -20px rgba(0,0,0,.6),0 0 0 1px rgba(108,140,255,.06);
+    overflow:hidden;position:relative;
+  }
+  .mock-bar{
+    display:flex;align-items:center;gap:8px;padding:11px 14px;
+    background:var(--surface-2);border-bottom:1px solid var(--border);
+  }
+  .dot{width:10px;height:10px;border-radius:50%}
+  .dot.r{background:#f87171}.dot.y{background:#fbbf24}.dot.g{background:#4ade80}
+  .mock-title{margin-left:8px;font-size:12px;color:var(--muted);font-weight:500}
+  .mock-body{padding:18px;display:flex;flex-direction:column;gap:14px;min-height:340px}
+  .msg{display:flex;gap:11px;align-items:flex-start}
+  .avatar{
+    width:32px;height:32px;border-radius:9px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;color:#fff;
+  }
+  .av-1{background:linear-gradient(135deg,#f472b6,#e11d48)}
+  .av-2{background:linear-gradient(135deg,#38bdf8,#6366f1)}
+  .msg-main{flex:1;min-width:0}
+  .msg-head{display:flex;align-items:baseline;gap:8px;margin-bottom:3px}
+  .msg-head b{font-size:13px}
+  .msg-head time{font-size:11px;color:var(--muted)}
+  .msg p{font-size:13.5px;color:#c6cede;line-height:1.5}
+  .thread-pill{
+    display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;
+    color:var(--accent);background:rgba(108,140,255,.09);border:1px solid rgba(108,140,255,.25);
+    padding:3px 10px;border-radius:999px;
+  }
+  .ticket-card{
+    margin-top:4px;background:var(--bg-2);border:1px solid var(--border);
+    border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;
+    animation:pop .5s ease .4s both;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .ticket-top{display:flex;align-items:center;gap:8px}
+  .ticket-id{font-size:11px;font-weight:700;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .badge{font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:999px}
+  .badge.bug{background:rgba(248,113,113,.14);color:#f87171}
+  .badge.new{background:rgba(74,222,128,.14);color:var(--green)}
+  .ticket-card h4{font-size:13.5px;font-weight:600}
+  .ticket-bottom{display:flex;align-items:center;justify-content:space-between}
+  .ticket-tags{display:flex;gap:6px}
+  .tag{font-size:10.5px;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);padding:2px 8px;border-radius:6px}
+  .mini-avs{display:flex}
+  .mini-av{width:20px;height:20px;border-radius:6px;border:2px solid var(--bg-2);font-size:9px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center}
+  .mini-av+.mini-av{margin-left:-6px}
+  .typing{display:flex;align-items:center;gap:10px;padding-left:43px}
+  .typing .avatar{width:24px;height:24px;font-size:10px}
+  .typing-dots{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--border);padding:8px 12px;border-radius:12px}
+  .tdot{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
+  .tdot:nth-child(2){animation-delay:.2s}.tdot:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+
+  /* ---------- Logo strip ---------- */
+  .logos{padding:48px 0;border-top:1px solid var(--bg-2);border-bottom:1px solid var(--bg-2);background:var(--bg-2)}
+  .logos p{text-align:center;font-size:12.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:28px}
+  .logo-row{display:flex;justify-content:center;align-items:center;gap:56px;flex-wrap:wrap;opacity:.75}
+  .fake-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;color:#b6c0d4}
+  .fl-mark{width:20px;height:20px;border-radius:6px;flex-shrink:0}
+
+  /* ---------- Features ---------- */
+  .feature{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;padding:64px 0}
+  .feature.alt .f-text{order:2}
+  .feature.alt .f-art{order:1}
+  .f-text h3{font-size:clamp(22px,2.6vw,30px);margin-bottom:14px}
+  .f-text p{color:var(--muted);font-size:16px;margin-bottom:20px}
+  .f-list{list-style:none;display:flex;flex-direction:column;gap:10px}
+  .f-list li{display:flex;gap:10px;font-size:14.5px;color:#c6cede}
+  .f-art{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:28px;display:flex;align-items:center;justify-content:center;min-height:280px;
+  }
+
+  /* ---------- Pricing ---------- */
+  .pricing{text-align:center;background:var(--bg-2)}
+  .toggle-row{display:flex;align-items:center;justify-content:center;gap:14px;margin:32px 0 48px;font-size:14.5px;font-weight:600}
+  .toggle-row .lab{color:var(--muted);transition:color .2s}
+  .toggle-row .lab.active{color:var(--text)}
+  .switch{
+    width:54px;height:29px;border-radius:999px;background:var(--surface-2);
+    border:1px solid var(--border);cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;
+  }
+  .switch[aria-checked="true"]{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent}
+  .switch::after{
+    content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
+    background:#fff;transition:transform .22s ease;box-shadow:0 2px 6px rgba(0,0,0,.35);
+  }
+  .switch[aria-checked="true"]::after{transform:translateX(25px)}
+  .save-pill{font-size:11.5px;font-weight:700;color:var(--green);background:rgba(74,222,128,.12);padding:3px 10px;border-radius:999px}
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;text-align:left}
+  .plan{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:32px 28px;display:flex;flex-direction:column;position:relative;transition:transform .2s,border-color .2s;
+  }
+  .plan:hover{transform:translateY(-4px)}
+  .plan.popular{border-color:var(--accent);box-shadow:0 20px 60px -20px var(--accent-glow)}
+  .popular-tag{
+    position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
+    font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:4px 14px;border-radius:999px;white-space:nowrap;
+  }
+  .plan h3{font-size:18px;margin-bottom:6px}
+  .plan .desc{font-size:13.5px;color:var(--muted);margin-bottom:22px}
+  .price{display:flex;align-items:baseline;gap:6px;margin-bottom:22px}
+  .price .amt{font-size:42px;font-weight:800;letter-spacing:-.03em}
+  .price .per{font-size:13.5px;color:var(--muted)}
+  .plan ul{list-style:none;display:flex;flex-direction:column;gap:11px;margin-bottom:28px;flex:1}
+  .plan li{display:flex;gap:10px;font-size:14px;color:#c6cede}
+  .plan .btn{width:100%}
+
+  /* ---------- FAQ ---------- */
+  .faq-list{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+  .faq-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .2s}
+  .faq-item.open{border-color:rgba(108,140,255,.4)}
+  .faq-q{
+    width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px;
+    background:none;border:none;color:var(--text);font-size:16px;font-weight:600;
+    padding:20px 22px;cursor:pointer;text-align:left;font-family:inherit;
+  }
+  .faq-q .chev{
+    width:26px;height:26px;border-radius:8px;background:var(--surface-2);flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;transition:transform .3s,background .3s;
+  }
+  .faq-item.open .chev{transform:rotate(180deg);background:rgba(108,140,255,.2)}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .35s ease}
+  .faq-a p{padding:0 22px 20px;color:var(--muted);font-size:15px}
+
+  /* ---------- CTA + Footer ---------- */
+  .cta-band{
+    text-align:center;background:linear-gradient(135deg,rgba(108,140,255,.12),rgba(139,92,246,.12));
+    border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  }
+  .cta-band h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:14px}
+  .cta-band p{color:var(--muted);margin-bottom:30px;font-size:17px}
+  footer{padding:64px 0 36px}
+  .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px;margin-bottom:48px}
+  .foot-brand p{color:var(--muted);font-size:14px;margin-top:14px;max-width:260px}
+  .foot-col h4{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:16px}
+  .foot-col a{display:block;font-size:14.5px;color:#c6cede;padding:5px 0}
+  .foot-col a:hover{color:var(--accent)}
+  .foot-bottom{border-top:1px solid var(--bg-2);padding-top:26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .status-dot{display:inline-flex;align-items:center;gap:7px}
+  .status-dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+
+  /* ---------- Reveal ---------- */
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:44px}
+    .feature{grid-template-columns:1fr;gap:32px;padding:44px 0}
+    .feature.alt .f-text{order:1}
+    .feature.alt .f-art{order:2}
+    .plans{grid-template-columns:1fr;max-width:440px;margin:0 auto}
+    .foot-grid{grid-template-columns:1fr 1fr}
+    .nav-links{display:none}
+    .nav-cta .btn-ghost{display:none}
+    .hamburger{display:block}
+    section{padding:72px 0}
+  }
+  @media (max-width:480px){
+    .wrap{padding:0 18px}
+    .hero{padding:56px 0 48px}
+    .hero-actions .btn{width:100%}
+    .logo-row{gap:32px}
+    .fake-logo{font-size:14px}
+    .foot-grid{grid-template-columns:1fr;gap:28px}
+    .mock-body{padding:14px;min-height:0}
+    .price .amt{font-size:36px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAV ================= -->
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="logo" href="#top" aria-label="Relay home">
+      <span class="logo-mark" aria-hidden="true"></span>Relay
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost" href="#pricing">Sign in</a>
+      <a class="btn btn-primary" href="#pricing">Start free</a>
+      <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile">
+    <a href="#features">Features</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#faq">FAQ</a>
+    <a href="#pricing">Start free →</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="reveal in">
+      <span class="kicker">Now with AI triage</span>
+      <h1>Slack threads in.<br><span class="grad">Tracked tickets</span> out.</h1>
+      <p class="sub">Relay watches the conversations your engineers actually have — and turns every bug report, request, and "we should fix this" into a tracked, prioritized ticket. No copy-paste. Nothing falls through the cracks.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#pricing">Start free — no card needed</a>
+        <a class="btn btn-ghost" href="#features">See how it works</a>
+      </div>
+      <div class="hero-meta">
+        <span><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>2-minute setup</span>
+        <span><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>SOC 2 Type II</span>
+        <span><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>14-day trial</span>
+      </div>
+    </div>
+
+    <!-- Product mock -->
+    <div class="mock reveal in" aria-label="Product preview">
+      <div class="mock-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="mock-title">#engineering · Relay</span>
+      </div>
+      <div class="mock-body">
+        <div class="msg">
+          <div class="avatar av-1">MK</div>
+          <div class="msg-main">
+            <div class="msg-head"><b>Maya K.</b><time>9:41 AM</time></div>
+            <p>Checkout is throwing a 500 for anyone with an expired card. Got 3 reports already 😬</p>
+            <span class="thread-pill">💬 Thread · 6 replies</span>
+          </div>
+        </div>
+        <div class="msg">
+          <div class="avatar av-2">DR</div>
+          <div class="msg-main">
+            <div class="msg-head"><b>Dev R.</b><time>9:44 AM</time></div>
+            <p>Confirmed — it's the new payment webhook validator. Reproduced locally.</p>
+          </div>
+        </div>
+        <div class="ticket-card">
+          <div class="ticket-top">
+            <span class="ticket-id">ENG-4127</span>
+            <span class="badge bug">Bug · P1</span>
+            <span class="badge new" style="margin-left:auto">Created by Relay ✦</span>
+          </div>
+          <h4>500 error at checkout for expired payment cards</h4>
+          <div class="ticket-bottom">
+            <div class="ticket-tags">
+              <span class="tag">payments</span><span class="tag">backend</span><span class="tag">regression</span>
+            </div>
+            <div class="mini-avs">
+              <span class="mini-av av-1">M</span><span class="mini-av av-2">D</span>
+            </div>
+          </div>
+        </div>
+        <div class="typing">
+          <div class="avatar av-1">M</div>
+          <div class="typing-dots"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LOGOS ================= -->
+<div class="logos">
+  <div class="wrap">
+    <p>Trusted by engineering teams at</p>
+    <div class="logo-row">
+      <span class="fake-logo"><span class="fl-mark" style="background:linear-gradient(135deg,#f472b6,#a855f7)"></span>Nimbus</span>
+      <span class="fake-logo"><span class="fl-mark" style="background:linear-gradient(135deg,#38bdf8,#0ea5e9);border-radius:50%"></span>Orbital</span>
+      <span class="fake-logo"><span class="fl-mark" style="background:linear-gradient(135deg,#4ade80,#10b981);clip-path:polygon(50% 0,100% 100%,0 100%)"></span>Peakline</span>
+      <span class="fake-logo"><span class="fl-mark" style="background:linear-gradient(135deg,#fbbf24,#f97316);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)"></span>Kestrel</span>
+      <span class="fake-logo"><span class="fl-mark" style="background:linear-gradient(135deg,#818cf8,#6366f1);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)"></span>Hexlab</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FEATURES ================= -->
+<section id="features">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">How Relay works</span>
+      <h2>From "hey, look at this" to shipped — automatically</h2>
+      <p>Three steps that happen the moment a conversation ends. Relay fits into your existing workflow, not the other way around.</p>
+    </div>
+
+    <!-- Feature 1 -->
+    <div class="feature">
+      <div class="f-text reveal">
+        <span class="kicker">Step 1</span>
+        <h3>Threads get detected, not described</h3>
+        <p>Relay reads Slack threads in the channels you choose and identifies which ones actually contain work — bug reports, feature requests, decisions that need follow-up. Everything else is ignored.</p>
+        <ul class="f-list">
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Detects bug reports, asks, and "TODO"s in context</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Per-channel rules and quiet hours</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>One-click approve, or fully automatic</li>
+        </ul>
+      </div>
+      <div class="f-art reveal" aria-hidden="true">
+        <svg viewBox="0 0 320 220" width="100%" height="auto" style="max-width:340px">
+          <rect x="10" y="20" width="140" height="80" rx="10" fill="#1d2433" stroke="#28303f"/>
+          <rect x="22" y="34" width="24" height="24" rx="7" fill="#6c8cff" opacity=".9"/>
+          <rect x="54" y="36" width="70" height="8" rx="4" fill="#3a4356"/>
+          <rect x="54" y="50" width="50" height="8" rx="4" fill="#2c3446"/>
+          <rect x="22" y="68" width="108" height="8" rx="4" fill="#2c3446"/>
+          <rect x="22" y="82" width="80" height="8" rx="4" fill="#2c3446"/>
+          <rect x="170" y="20" width="140" height="80" rx="10" fill="#1d2433" stroke="#28303f"/>
+          <rect x="182" y="34" width="24" height="24" rx="7" fill="#f472b6" opacity=".85"/>
+          <rect x="214" y="36" width="70" height="8" rx="4" fill="#3a4356"/>
+          <rect x="214" y="50" width="40" height="8" rx="4" fill="#2c3446"/>
+          <rect x="182" y="70" width="116" height="18" rx="9" fill="rgba(108,140,255,.12)" stroke="#6c8cff" stroke-opacity=".4"/>
+          <circle cx="194" cy="79" r="4" fill="#6c8cff"/>
+          <text x="204" y="83" fill="#94a0b8" font-size="9" font-family="sans-serif">6 replies · actionable</text>
+          <path d="M150 60 h30" stroke="#6c8cff" stroke-width="2" stroke-dasharray="4 4"/>
+          <path d="M160 52 L180 60 L160 68 Z" fill="#6c8cff" opacity=".8" transform="translate(2 0)"/>
+          <rect x="90" y="140" width="140" height="56" rx="10" fill="#161b27" stroke="#6c8cff" stroke-opacity=".5"/>
+          <rect x="104" y="154" width="46" height="10" rx="5" fill="#6c8cff" opacity=".85"/>
+          <rect x="104" y="172" width="110" height="8" rx="4" fill="#3a4356"/>
+          <path d="M160 100 v34" stroke="#6c8cff" stroke-width="2" stroke-dasharray="4 4"/>
+          <circle cx="160" cy="117" r="14" fill="#0b0e14" stroke="#6c8cff"/>
+          <path d="M153 117 l5 5 9 -10" stroke="#6c8cff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Feature 2 -->
+    <div class="feature alt">
+      <div class="f-text reveal">
+        <span class="kicker">Step 2</span>
+        <h3>Rich tickets, zero busywork</h3>
+        <p>Every detected thread becomes a structured ticket with a clean title, severity, labels, and the full conversation linked back. Your triage ritual stops being a chore.</p>
+        <ul class="f-list">
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>AI-written summaries and severity scoring</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Auto-labels from your existing taxonomy</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Deduplication against open tickets</li>
+        </ul>
+      </div>
+      <div class="f-art reveal" aria-hidden="true">
+        <svg viewBox="0 0 320 220" width="100%" height="auto" style="max-width:340px">
+          <rect x="40" y="18" width="240" height="40" rx="10" fill="#1d2433" stroke="#28303f"/>
+          <rect x="56" y="30" width="60" height="8" rx="4" fill="#3a4356"/>
+          <rect x="56" y="44" width="150" height="7" rx="3.5" fill="#2c3446"/>
+          <path d="M160 58 v16" stroke="#3a4356" stroke-width="2"/>
+          <path d="M160 74 h-80 v14 M160 74 h80 v14 M160 74 v14" stroke="#3a4356" stroke-width="2" fill="none"/>
+          <rect x="40" y="88" width="70" height="22" rx="11" fill="rgba(248,113,113,.14)" stroke="#f87171" stroke-opacity=".45"/>
+          <text x="75" y="103" fill="#f87171" font-size="10" font-family="sans-serif" text-anchor="middle">P1 · Bug</text>
+          <rect x="125" y="88" width="70" height="22" rx="11" fill="rgba(251,191,36,.12)" stroke="#fbbf24" stroke-opacity=".4"/>
+          <text x="160" y="103" fill="#fbbf24" font-size="10" font-family="sans-serif" text-anchor="middle">P2 · Bug</text>
+          <rect x="210" y="88" width="76" height="22" rx="11" fill="rgba(108,140,255,.12)" stroke="#6c8cff" stroke-opacity=".4"/>
+          <text x="248" y="103" fill="#6c8cff" font-size="10" font-family="sans-serif" text-anchor="middle">Feature</text>
+          <rect x="40" y="130" width="240" height="68" rx="10" fill="#161b27" stroke="#6c8cff" stroke-opacity=".45"/>
+          <rect x="56" y="146" width="52" height="14" rx="7" fill="#6c8cff" opacity=".85"/>
+          <text x="82" y="156" fill="#fff" font-size="9" font-family="sans-serif" text-anchor="middle">ENG-4127</text>
+          <rect x="56" y="168" width="180" height="8" rx="4" fill="#3a4356"/>
+          <rect x="56" y="182" width="130" height="7" rx="3.5" fill="#2c3446"/>
+          <circle cx="256" cy="164" r="13" fill="rgba(74,222,128,.15)"/>
+          <path d="M250 164 l4 4 8 -8" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Feature 3 -->
+    <div class="feature">
+      <div class="f-text reveal">
+        <span class="kicker">Step 3</span>
+        <h3>Closed loops, in the channel</h3>
+        <p>When a ticket ships, Relay posts back to the original thread so everyone who reported it sees the fix. Status syncs both ways — update in your tracker, Slack stays current.</p>
+        <ul class="f-list">
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Native integrations for Linear, Jira &amp; GitHub</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Two-way status sync with slash commands</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Weekly "what shipped from Slack" digest</li>
+        </ul>
+      </div>
+      <div class="f-art reveal" aria-hidden="true">
+        <svg viewBox="0 0 320 220" width="100%" height="auto" style="max-width:340px">
+          <rect x="20" y="24" width="130" height="70" rx="10" fill="#1d2433" stroke="#28303f"/>
+          <circle cx="42" cy="44" r="9" fill="#8b5cf6" opacity=".85"/>
+          <rect x="58" y="40" width="56" height="7" rx="3.5" fill="#3a4356"/>
+          <rect x="34" y="60" width="100" height="7" rx="3.5" fill="#2c3446"/>
+          <rect x="34" y="74" width="70" height="7" rx="3.5" fill="#2c3446"/>
+          <rect x="170" y="24" width="130" height="70" rx="10" fill="#1d2433" stroke="#28303f"/>
+          <rect x="184" y="38" width="46" height="13" rx="6.5" fill="#4ade80" opacity=".9"/>
+          <text x="207" y="48" fill="#0b0e14" font-size="8" font-weight="bold" font-family="sans-serif" text-anchor="middle">SHIPPED</text>
+          <rect x="184" y="58" width="102" height="7" rx="3.5" fill="#3a4356"/>
+          <rect x="184" y="72" width="80" height="7" rx="3.5" fill="#2c3446"/>
+          <path d="M150 59 h18" stroke="#4ade80" stroke-width="2" stroke-dasharray="4 4"/>
+          <path d="M162 53 L172 59 L162 65 Z" fill="#4ade80" opacity=".9"/>
+          <path d="M85 94 v22 a12 12 0 0 0 12 12 h63" stroke="#6c8cff" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+          <path d="M154 122 l-8 -5 v10 Z" fill="#6c8cff"/>
+          <rect x="60" y="140" width="200" height="56" rx="12" fill="#161b27" stroke="#4ade80" stroke-opacity=".45"/>
+          <circle cx="88" cy="168" r="14" fill="rgba(74,222,128,.15)"/>
+          <path d="M81 168 l5 5 9 -10" stroke="#4ade80" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="112" y="154" width="130" height="8" rx="4" fill="#3a4356"/>
+          <rect x="112" y="170" width="96" height="7" rx="3.5" fill="#2c3446"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRICING ================= -->
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="section-head reveal" style="margin-left:auto;margin-right:auto;text-align:center">
+      <span class="kicker">Pricing</span>
+      <h2>Simple pricing that scales with your team</h2>
+      <p>Start free forever. Upgrade when Relay is saving your team hours every week.</p>
+    </div>
+
+    <div class="toggle-row reveal">
+      <span class="lab active" id="labMonthly">Monthly</span>
+      <button class="switch" id="billingToggle" role="switch" aria-checked="false" aria-label="Toggle annual billing"></button>
+      <span class="lab" id="labAnnual">Annual</span>
+      <span class="save-pill">Save 20%</span>
+    </div>
+
+    <div class="plans">
+      <div class="plan reveal">
+        <h3>Starter</h3>
+        <p class="desc">For small teams getting started with thread tracking.</p>
+        <div class="price">
+          <span class="amt" data-monthly="0" data-annual="0">$0</span>
+          <span class="per">/ user / month</span>
+        </div>
+        <ul>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Up to 3 channels</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>50 tickets / month</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>1 tracker integration</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Community support</li>
+        </ul>
+        <a class="btn btn-ghost" href="#" onclick="return false">Start free</a>
+      </div>
+
+      <div class="plan popular reveal">
+        <span class="popular-tag">Most popular</span>
+        <h3>Team</h3>
+        <p class="desc">For engineering teams that live in Slack.</p>
+        <div class="price">
+          <span class="amt" data-monthly="12" data-annual="9.60">$12</span>
+          <span class="per">/ user / month</span>
+        </div>
+        <ul>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Unlimited channels</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Unlimited tickets + AI triage</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>All tracker integrations</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Dedup &amp; severity scoring</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Weekly shipped digest</li>
+        </ul>
+        <a class="btn btn-primary" href="#" onclick="return false">Start 14-day trial</a>
+      </div>
+
+      <div class="plan reveal">
+        <h3>Enterprise</h3>
+        <p class="desc">For orgs with security, compliance, and scale needs.</p>
+        <div class="price">
+          <span class="amt" data-monthly="24" data-annual="19.20">$24</span>
+          <span class="per">/ user / month</span>
+        </div>
+        <ul>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Everything in Team</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>SSO / SAML &amp; audit logs</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Data residency controls</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>99.9% uptime SLA</li>
+          <li><span class="check"><svg viewBox="0 0 10 10" fill="none"><path d="M1.5 5.5l2.5 2.5 4.5-6" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round"/></svg></span>Dedicated support channel</li>
+        </ul>
+        <a class="btn btn-ghost" href="#" onclick="return false">Talk to sales</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section id="faq">
+  <div class="wrap">
+    <div class="section-head reveal" style="margin-left:auto;margin-right:auto;text-align:center">
+      <span class="kicker">FAQ</span>
+      <h2>Questions, answered</h2>
+      <p>Everything teams usually ask before flipping Relay on.</p>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item reveal">
+        <button class="faq-q" aria-expanded="false">
+          Does Relay read all of our Slack messages?
+          <span class="chev"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4.5l4 4 4-4" stroke="#94a0b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <div class="faq-a"><p>No. Relay only sees the channels you explicitly authorize, and only the threads it flags as potentially actionable. Message content is processed in memory and never stored beyond the linked ticket context. You can audit every accessed thread from the dashboard.</p></div>
+      </div>
+      <div class="faq-item reveal">
+        <button class="faq-q" aria-expanded="false">
+          Which ticket trackers does Relay support?
+          <span class="chev"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4.5l4 4 4-4" stroke="#94a0b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <div class="faq-a"><p>Native two-way integrations for Linear, Jira, and GitHub Issues are available today, with Asana, Shortcut, and Height in beta. Sync is bidirectional: status changes in your tracker update Slack, and vice versa.</p></div>
+      </div>
+      <div class="faq-item reveal">
+        <button class="faq-q" aria-expanded="false">
+          Will Relay create tickets for every conversation?
+          <span class="chev"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4.5l4 4 4-4" stroke="#94a0b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <div class="faq-a"><p>No — that's the problem Relay solves best. Chit-chat, standups, and resolved questions are filtered out. In "approve" mode, Relay posts a suggested ticket for you to confirm with one click. In "auto" mode, only high-confidence threads become tickets, and duplicates are merged automatically.</p></div>
+      </div>
+      <div class="faq-item reveal">
+        <button class="faq-q" aria-expanded="false">
+          What happens to our data?
+          <span class="chev"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4.5l4 4 4-4" stroke="#94a0b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <div class="faq-a"><p>We're SOC 2 Type II certified. Data is encrypted in transit and at rest, never used to train models, and deleted within 30 days of uninstalling the app. Enterprise plans support regional data residency.</p></div>
+      </div>
+      <div class="faq-item reveal">
+        <button class="faq-q" aria-expanded="false">
+          Can we try Relay before paying?
+          <span class="chev"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4.5l4 4 4-4" stroke="#94a0b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <div class="faq-a"><p>Yes. The Starter plan is free forever for up to 3 channels, and Team plans include a full-featured 14-day trial with no credit card required. Most teams see their first genuine ticket within five minutes of connecting Slack.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="cta-band">
+  <div class="wrap reveal">
+    <h2>Stop losing work in the scrollback</h2>
+    <p>Connect Slack and watch your first tickets appear in minutes.</p>
+    <a class="btn btn-primary" href="#pricing">Start free with Relay</a>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="logo" href="#top"><span class="logo-mark" aria-hidden="true"></span>Relay</a>
+        <p>The bridge between where work is discussed and where work gets tracked.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Product</h4>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#" onclick="return false">Integrations</a>
+        <a href="#" onclick="return false">Changelog</a>
+      </div>
+      <div class="foot-col">
+        <h4>Company</h4>
+        <a href="#" onclick="return false">About</a>
+        <a href="#" onclick="return false">Blog</a>
+        <a href="#" onclick="return false">Careers</a>
+        <a href="#" onclick="return false">Contact</a>
+      </div>
+      <div class="foot-col">
+        <h4>Legal</h4>
+        <a href="#" onclick="return false">Privacy</a>
+        <a href="#" onclick="return false">Terms</a>
+        <a href="#" onclick="return false">Security</a>
+        <a href="#" onclick="return false">Status</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2025 Relay Labs, Inc. All rights reserved.</span>
+      <span class="status-dot">All systems operational</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* Sticky nav shadow */
+  var nav = document.getElementById("nav");
+  function onScroll(){
+    if (window.scrollY > 8) { nav.classList.add("scrolled"); }
+    else { nav.classList.remove("scrolled"); }
+  }
+  window.addEventListener("scroll", onScroll, {passive:true});
+  onScroll();
+
+  /* Mobile menu */
+  var burger = document.getElementById("hamburger");
+  var menu = document.getElementById("mobileMenu");
+  burger.addEventListener("click", function(){
+    var open = menu.classList.toggle("show");
+    burger.classList.toggle("open", open);
+    burger.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  menu.addEventListener("click", function(e){
+    if (e.target.tagName === "A") {
+      menu.classList.remove("show");
+      burger.classList.remove("open");
+      burger.setAttribute("aria-expanded","false");
+    }
+  });
+
+  /* Pricing toggle */
+  var toggle = document.getElementById("billingToggle");
+  var labM = document.getElementById("labMonthly");
+  var labA = document.getElementById("labAnnual");
+  var amounts = document.querySelectorAll(".amt");
+
+  function formatPrice(val, annual){
+    var n = parseFloat(val);
+    if (n === 0) return "$0";
+    if (annual && n % 1 !== 0) return "$" + n.toFixed(2);
+    if (n % 1 !== 0) return "$" + n.toFixed(2);
+    return "$" + n;
+  }
+
+  function setBilling(annual){
+    toggle.setAttribute("aria-checked", annual ? "true" : "false");
+    labM.classList.toggle("active", !annual);
+    labA.classList.toggle("active", annual);
+    amounts.forEach(function(el){
+      var v = annual ? el.getAttribute("data-annual") : el.getAttribute("data-monthly");
+      el.textContent = formatPrice(v, annual);
+    });
+    document.querySelectorAll(".per").forEach(function(p){
+      p.textContent = annual ? "/ user / month, billed annually" : "/ user / month";
+    });
+  }
+  toggle.addEventListener("click", function(){
+    setBilling(toggle.getAttribute("aria-checked") !== "true");
+  });
+
+  /* FAQ accordion */
+  var items = document.querySelectorAll(".faq-item");
+  items.forEach(function(item){
+    var q = item.querySelector(".faq-q");
+    var a = item.querySelector(".faq-a");
+    q.addEventListener("click", function(){
+      var isOpen = item.classList.contains("open");
+      items.forEach(function(other){
+        other.classList.remove("open");
+        other.querySelector(".faq-q").setAttribute("aria-expanded","false");
+        other.querySelector(".faq-a").style.maxHeight = "0px";
+      });
+      if (!isOpen) {
+        item.classList.add("open");
+        q.setAttribute("aria-expanded","true");
+        a.style.maxHeight = a.scrollHeight + "px";
+      }
+    });
+  });
+  window.addEventListener("resize", function(){
+    document.querySelectorAll(".faq-item.open .faq-a").forEach(function(a){
+      a.style.maxHeight = a.scrollHeight + "px";
+    });
+  });
+
+  /* Reveal on scroll */
+  var revealEls = document.querySelectorAll(".reveal:not(.in)");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, {threshold:0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  }
+})();
+</script>
+</body>
+</html>

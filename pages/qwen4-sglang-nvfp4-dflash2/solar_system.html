@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Interactive Solar System</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #04060f; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  #space { display: block; width: 100vw; height: 100vh; touch-action: none; }
+
+  .title {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    color: #cdd6ff; font-size: 15px; letter-spacing: 4px; text-transform: uppercase;
+    opacity: .75; pointer-events: none; user-select: none; text-align: center; white-space: nowrap;
+  }
+  .hint {
+    position: fixed; top: 38px; left: 50%; transform: translateX(-50%);
+    color: #8fa0d8; font-size: 11px; opacity: .7; pointer-events: none; user-select: none;
+    white-space: nowrap;
+  }
+  @media (max-width: 600px) { .title { font-size: 13px; letter-spacing: 3px; } .hint { font-size: 10px; top: 34px; } }
+
+  .controls {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(15, 20, 45, .65); border: 1px solid rgba(140, 160, 255, .25);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    padding: 10px 16px; border-radius: 999px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.45);
+    max-width: calc(100vw - 20px);
+  }
+  @media (max-width: 600px) {
+    .controls { gap: 10px; padding: 8px 12px; bottom: 12px; width: calc(100vw - 24px); justify-content: center; }
+  }
+  #pauseBtn {
+    background: rgba(90, 120, 255, .25); color: #e6ecff;
+    border: 1px solid rgba(140, 160, 255, .4); border-radius: 999px;
+    width: 42px; height: 42px; font-size: 16px; cursor: pointer; flex-shrink: 0;
+    transition: background .2s;
+  }
+  #pauseBtn:hover { background: rgba(90, 120, 255, .45); }
+  #pauseBtn:active { transform: scale(.95); }
+  .speedWrap { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .speedWrap label { color: #aab6e8; font-size: 12px; white-space: nowrap; }
+  #speed { flex: 1; min-width: 70px; accent-color: #6d8bff; cursor: pointer; height: 22px; }
+  #speedVal { color: #e6ecff; font-size: 12px; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .card {
+    position: fixed; z-index: 10; width: 250px; max-width: calc(100vw - 24px);
+    background: rgba(13, 18, 42, .92); border: 1px solid rgba(140, 160, 255, .35);
+    border-radius: 14px; padding: 14px 16px; color: #e8edff;
+    box-shadow: 0 10px 30px rgba(0,0,0,.6);
+    pointer-events: auto;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .card.hidden { opacity: 0; transform: translateY(6px); pointer-events: none; }
+  .card h2 { font-size: 17px; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+  .card .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .card .type { font-size: 11px; color: #93a2d8; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; }
+  .card p { font-size: 13px; line-height: 1.45; color: #c9d2f2; }
+  .card .stat { margin-top: 8px; font-size: 11px; color: #8fa0d8; border-top: 1px solid rgba(140,160,255,.18); padding-top: 8px; }
+  .card .close {
+    position: absolute; top: 6px; right: 8px; background: none; border: none;
+    color: #8fa0d8; font-size: 16px; cursor: pointer; padding: 4px; line-height: 1;
+  }
+  .card .close:hover { color: #fff; }
+</style>
+</head>
+<body>
+<canvas id="space"></canvas>
+<div class="title">Solar System</div>
+<div class="hint">Hover or tap a planet · Scroll or pinch to zoom</div>
+
+<div id="card" class="card hidden" role="dialog" aria-live="polite">
+  <button class="close" id="cardClose" aria-label="Close">✕</button>
+  <h2><span class="dot" id="cardDot"></span><span id="cardName"></span></h2>
+  <div class="type" id="cardType"></div>
+  <p id="cardFact"></p>
+  <div class="stat" id="cardStat"></div>
+</div>
+
+<div class="controls">
+  <button id="pauseBtn" aria-label="Pause animation" aria-pressed="false">⏸</button>
+  <div class="speedWrap">
+    <label for="speed">Speed</label>
+    <input type="range" id="speed" min="0" max="10" step="0.1" value="1" aria-label="Animation speed">
+    <span id="speedVal">1.0×</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('space');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+
+  // ---------- Planet data (orbit radii & sizes stylized, speeds in true relative ratios) ----------
+  var PLANETS = [
+    { name: 'Mercury', color: '#b5a89b', hi: '#e8ddd0', orbit: 0.16, size: 4,  period: 0.24,  type: 'Rocky planet',
+      fact: 'Mercury races around the Sun in just 88 days — the shortest year of any planet — yet a single day-night cycle lasts 176 Earth days.',
+      stat: 'Orbital period: 88 Earth days · Moons: 0' },
+    { name: 'Venus', color: '#e0b070', hi: '#ffe6b8', orbit: 0.22, size: 6,  period: 0.62,  type: 'Rocky planet',
+      fact: 'Venus spins backwards, so the Sun rises in the west. Its thick clouds trap heat, making it hotter than Mercury despite being farther away.',
+      stat: 'Orbital period: 225 Earth days · Moons: 0' },
+    { name: 'Earth', color: '#4a8fe0', hi: '#a8d4ff', orbit: 0.29, size: 6.5, period: 1,     type: 'Rocky planet',
+      fact: 'Earth is the only known world with liquid water oceans on its surface — and the only one confirmed to host life.',
+      stat: 'Orbital period: 365.25 days · Moons: 1' },
+    { name: 'Mars', color: '#d1603d', hi: '#ffa07a', orbit: 0.36, size: 5,  period: 1.88,  type: 'Rocky planet',
+      fact: 'Mars hosts Olympus Mons, the tallest volcano in the solar system — nearly three times the height of Mount Everest.',
+      stat: 'Orbital period: 687 Earth days · Moons: 2' },
+    { name: 'Jupiter', color: '#c8a06e', hi: '#f2d9b0', orbit: 0.48, size: 14, period: 11.86, type: 'Gas giant',
+      fact: 'Jupiter is so massive that all other planets combined would fit inside it. Its Great Red Spot is a storm larger than Earth.',
+      stat: 'Orbital period: 11.9 Earth years · Moons: 95' },
+    { name: 'Saturn', color: '#e3c88f', hi: '#fff0c8', orbit: 0.60, size: 12, period: 29.46, type: 'Gas giant', ring: true,
+      fact: 'Saturn’s spectacular rings are made of billions of chunks of ice and rock, yet average only about ten metres thick.',
+      stat: 'Orbital period: 29.5 Earth years · Moons: 146' },
+    { name: 'Uranus', color: '#7fd4d8', hi: '#d0f6f8', orbit: 0.73, size: 9,  period: 84.02, type: 'Ice giant',
+      fact: 'Uranus is tipped on its side, rolling around the Sun with poles pointing almost directly at it — likely from an ancient collision.',
+      stat: 'Orbital period: 84 Earth years · Moons: 28' },
+    { name: 'Neptune', color: '#4666e0', hi: '#9ab2ff', orbit: 0.87, size: 9,  period: 164.8, type: 'Ice giant',
+      fact: 'Neptune has the fastest winds in the solar system, blowing over 2,000 km/h — far faster than any hurricane on Earth.',
+      stat: 'Orbital period: 164.8 Earth years · Moons: 16' }
+  ];
+  var SUN = { name: 'Sun', color: '#ffcf5e', hi: '#fff3c0', type: 'G-type star',
+    fact: 'The Sun holds 99.8% of all the mass in the solar system. Every second it fuses 600 million tonnes of hydrogen into helium.',
+    stat: 'Age: ~4.6 billion years · Surface: ~5,500 °C' };
+
+  PLANETS.forEach(function (p, i) {
+    p.phase = i * 1.31 + 0.7;                 // deterministic spread of starting angles
+    p.omega = 0.42 / Math.pow(p.period, 0.6); // relative-speed scaling (visually compressed)
+    p.sx = -9999; p.sy = -9999; p.sr = 0;
+  });
+
+  // ---------- Stars ----------
+  var stars = [];
+  function makeStars() {
+    stars.length = 0;
+    var n = Math.round((W * H) / 4500);
+    n = Math.max(90, Math.min(n, 420));
+    for (var i = 0; i < n; i++) {
+      stars.push({
+        x: Math.random(), y: Math.random(),
+        r: Math.random() * 1.3 + 0.3,
+        a: Math.random() * 0.6 + 0.3,
+        tw: Math.random() * 1.5 + 0.3,
+        ph: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    makeStars();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- State ----------
+  var simT = 0, speed = 1, paused = false, zoom = 1;
+  var hoverPlanet = null, tappedPlanet = null;
+
+  // ---------- DOM refs ----------
+  var card = document.getElementById('card');
+  var cardName = document.getElementById('cardName');
+  var cardDot = document.getElementById('cardDot');
+  var cardType = document.getElementById('cardType');
+  var cardFact = document.getElementById('cardFact');
+  var cardStat = document.getElementById('cardStat');
+  var pauseBtn = document.getElementById('pauseBtn');
+  var speedInput = document.getElementById('speed');
+  var speedVal = document.getElementById('speedVal');
+
+  pauseBtn.addEventListener('click', function () {
+    paused = !paused;
+    pauseBtn.textContent = paused ? '▶' : '⏸';
+    pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    pauseBtn.setAttribute('aria-label', paused ? 'Resume animation' : 'Pause animation');
+  });
+
+  speedInput.addEventListener('input', function () {
+    speed = parseFloat(speedInput.value) || 0;
+    speedVal.textContent = speed.toFixed(1) + '×';
+  });
+
+  document.getElementById('cardClose').addEventListener('click', function () {
+    tappedPlanet = null;
+    hoverPlanet = null;
+    card.classList.add('hidden');
+  });
+
+  // ---------- Zoom ----------
+  function clampZoom(z) { return Math.max(0.4, Math.min(4, z)); }
+
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    zoom = clampZoom(zoom * Math.exp(-e.deltaY * 0.0012));
+  }, { passive: false });
+
+  // ---------- Hover (desktop) ----------
+  var mouseX = -1, mouseY = -1;
+  canvas.addEventListener('mousemove', function (e) {
+    mouseX = e.clientX; mouseY = e.clientY;
+    hoverPlanet = hitTest(mouseX, mouseY);
+    canvas.style.cursor = hoverPlanet ? 'pointer' : 'default';
+  });
+  canvas.addEventListener('mouseleave', function () {
+    hoverPlanet = null; mouseX = mouseY = -1;
+    canvas.style.cursor = 'default';
+  });
+
+  // ---------- Touch: tap + pinch ----------
+  var touchStart = null, pinchDist = 0, wasPinch = false;
+
+  function touchDist(t) {
+    var dx = t[0].clientX - t[1].clientX;
+    var dy = t[0].clientY - t[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  canvas.addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      wasPinch = false;
+    } else if (e.touches.length === 2) {
+      pinchDist = touchDist(e.touches);
+      wasPinch = true;
+      touchStart = null;
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      var d = touchDist(e.touches);
+      if (pinchDist > 0) zoom = clampZoom(zoom * (d / pinchDist));
+      pinchDist = d;
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', function (e) {
+    e.preventDefault();
+    if (!wasPinch && touchStart && e.changedTouches.length === 1) {
+      var t = e.changedTouches[0];
+      var moved = Math.hypot(t.clientX - touchStart.x, t.clientY - touchStart.y);
+      if (moved < 12) {
+        var hit = hitTest(t.clientX, t.clientY);
+        tappedPlanet = hit || null;
+      }
+    }
+    if (e.touches.length === 0) { touchStart = null; pinchDist = 0; wasPinch = false; }
+    else if (e.touches.length === 1) { wasPinch = true; }
+  }, { passive: false });
+
+  // ---------- Hit testing ----------
+  function hitTest(sx, sy) {
+    var best = null, bestD = Infinity;
+    for (var i = 0; i < PLANETS.length; i++) {
+      var p = PLANETS[i];
+      var d = Math.hypot(sx - p.sx, sy - p.sy);
+      var grab = Math.max(p.sr + 6, 16);
+      if (d < grab && d < bestD) { best = p; bestD = d; }
+    }
+    if (!best) {
+      var c = center();
+      if (Math.hypot(sx - c.x, sy - c.y) < Math.max(sunRadius() + 6, 18)) best = SUN;
+    }
+    return best;
+  }
+
+  // ---------- Geometry helpers ----------
+  function center() { return { x: W / 2, y: H / 2 }; }
+  function maxOrbit() { return Math.min(W, H) * 0.46 * zoom; }
+  function scaleS() { return Math.max(0.55, Math.min(W, H) / 800); }
+  function sunRadius() { return 26 * scaleS() * zoom; }
+
+  // ---------- Drawing ----------
+  function drawStars(now) {
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      var a = s.a * (0.65 + 0.35 * Math.sin(now * 0.001 * s.tw + s.ph));
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillStyle = '#dfe6ff';
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSun(c) {
+    var r = sunRadius();
+    // glow
+    var g = ctx.createRadialGradient(c.x, c.y, r * 0.3, c.x, c.y, r * 3.2);
+    g.addColorStop(0, 'rgba(255, 200, 90, 0.55)');
+    g.addColorStop(0.4, 'rgba(255, 150, 50, 0.15)');
+    g.addColorStop(1, 'rgba(255, 120, 30, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(c.x, c.y, r * 3.2, 0, 6.2832); ctx.fill();
+    // body
+    var b = ctx.createRadialGradient(c.x - r * 0.25, c.y - r * 0.25, r * 0.1, c.x, c.y, r);
+    b.addColorStop(0, '#fff8dc');
+    b.addColorStop(0.55, '#ffd75e');
+    b.addColorStop(1, '#f28c1e');
+    ctx.fillStyle = b;
+    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 6.2832); ctx.fill();
+    if (activeBody() === SUN) drawRing(c.x, c.y, r + 5);
+  }
+
+  function drawRing(x, y, r) {
+    ctx.strokeStyle = 'rgba(160, 190, 255, 0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke();
+  }
+
+  function drawPlanet(p, x, y, r) {
+    var s = scaleS() * zoom;
+    var rr = Math.max(2, p.size * s);
+    p.sx = x; p.sy = y; p.sr = rr;
+
+    if (p.ring) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.35);
+      ctx.strokeStyle = 'rgba(226, 199, 143, 0.55)';
+      ctx.lineWidth = Math.max(1.5, rr * 0.32);
+      ctx.beginPath(); ctx.ellipse(0, 0, rr * 1.95, rr * 0.62, 0, Math.PI, 2 * Math.PI); ctx.stroke();
+      ctx.restore();
+    }
+
+    var g = ctx.createRadialGradient(x - rr * 0.35, y - rr * 0.35, rr * 0.1, x, y, rr);
+    g.addColorStop(0, p.hi);
+    g.addColorStop(1, p.color);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.2832); ctx.fill();
+
+    // subtle shading on far side
+    var sh = ctx.createRadialGradient(x + rr * 0.5, y + rr * 0.5, rr * 0.2, x, y, rr);
+    sh.addColorStop(0, 'rgba(0,0,20,0.35)');
+    sh.addColorStop(1, 'rgba(0,0,20,0)');
+    ctx.fillStyle = sh;
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.2832); ctx.fill();
+
+    if (p.ring) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.35);
+      ctx.strokeStyle = 'rgba(240, 216, 160, 0.8)';
+      ctx.lineWidth = Math.max(1.5, rr * 0.32);
+      ctx.beginPath(); ctx.ellipse(0, 0, rr * 1.95, rr * 0.62, 0, 0, Math.PI); ctx.stroke();
+      ctx.restore();
+    }
+    if (activeBody() === p) drawRing(x, y, rr + 5);
+  }
+
+  function activeBody() { return hoverPlanet || tappedPlanet; }
+
+  // ---------- Fact card ----------
+  var lastActiveName = '';
+  function updateCard() {
+    var body = activeBody();
+    if (!body) { card.classList.add('hidden'); return; }
+    if (body.name !== lastActiveName) {
+      lastActiveName = body.name;
+      cardName.textContent = body.name;
+      cardDot.style.background = body.color;
+      cardType.textContent = body.type;
+      cardFact.textContent = body.fact;
+      cardStat.textContent = body.stat;
+    }
+    card.classList.remove('hidden');
+    var cw = card.offsetWidth, ch = card.offsetHeight;
+    var x, y;
+    if (body === SUN) {
+      var c = center();
+      x = c.x - cw / 2;
+      y = c.y + sunRadius() + 14;
+      if (y + ch > H - 8) y = c.y - sunRadius() - ch - 14;
+    } else {
+      x = body.sx - cw / 2;
+      y = body.sy - body.sr - ch - 12;
+      if (y < 8) y = body.sy + body.sr + 12;
+    }
+    x = Math.max(8, Math.min(W - cw - 8, x));
+    y = Math.max(8, Math.min(H - ch - 8, y));
+    card.style.left = x + 'px';
+    card.style.top = y + 'px';
+  }
+
+  // ---------- Main loop ----------
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (!paused) simT += dt * speed;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // background gradient
+    var bg = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
+    bg.addColorStop(0, '#0a0f26');
+    bg.addColorStop(1, '#03040c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    drawStars(now);
+
+    var c = center();
+    var mo = maxOrbit();
+
+    // orbit paths
+    ctx.strokeStyle = 'rgba(130, 155, 235, 0.18)';
+    ctx.lineWidth = 1;
+    for (var i = 0; i < PLANETS.length; i++) {
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, PLANETS[i].orbit * mo, 0, 6.2832);
+      ctx.stroke();
+    }
+
+    drawSun(c);
+
+    for (var j = 0; j < PLANETS.length; j++) {
+      var p = PLANETS[j];
+      var ang = p.phase + simT * p.omega;
+      drawPlanet(p, c.x + Math.cos(ang) * p.orbit * mo, c.y + Math.sin(ang) * p.orbit * mo, 0);
+    }
+
+    updateCard();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

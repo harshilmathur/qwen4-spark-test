@@ -1,0 +1,98 @@
+{
+ "analytics_dashboard": {
+  "bytes": 36684,
+  "lines": 740,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 17983
+ },
+ "checkout_flow": {
+  "bytes": 29999,
+  "lines": 722,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 13844
+ },
+ "data_story": {
+  "bytes": 22995,
+  "lines": 530,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 11938
+ },
+ "kanban": {
+  "bytes": 21971,
+  "lines": 592,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 11790
+ },
+ "markdown_editor": {
+  "bytes": 24036,
+  "lines": 603,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 14696
+ },
+ "pomodoro": {
+  "bytes": 24545,
+  "lines": 615,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 11748
+ },
+ "portfolio": {
+  "bytes": 38779,
+  "lines": 736,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 11775
+ },
+ "pricing_calculator": {
+  "bytes": 20787,
+  "lines": 545,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 10540
+ },
+ "saas_landing": {
+  "bytes": 33096,
+  "lines": 627,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 1951
+ },
+ "snake_game": {
+  "bytes": 14868,
+  "lines": 415,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 8936
+ },
+ "solar_system": {
+  "bytes": 18713,
+  "lines": 560,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 13630
+ },
+ "weather_app": {
+  "bytes": 21724,
+  "lines": 480,
+  "console_errors": [],
+  "external_urls": [],
+  "closed": true,
+  "script_bytes": 13021
+ }
+}

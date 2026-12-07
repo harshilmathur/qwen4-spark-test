@@ -1,0 +1,421 @@
+{
+ "wins": {
+  "opus": 6,
+  "qwen4": 6,
+  "tie": 0
+ },
+ "mean_scores": {
+  "opus": {
+   "visual": 7.17,
+   "responsive": 6.83,
+   "completeness": 9.0,
+   "correctness": 7.42,
+   "polish": 6.83
+  },
+  "qwen4": {
+   "visual": 7.08,
+   "responsive": 7.0,
+   "completeness": 8.42,
+   "correctness": 6.25,
+   "polish": 7.17
+  }
+ },
+ "pages": [
+  {
+   "page": "saas_landing",
+   "label_A": "qwen4-sglang-nvfp4-dflash2",
+   "label_B": "opus48-cli-high",
+   "qwen4": {
+    "visual": 8,
+    "responsive": 8,
+    "completeness": 10,
+    "correctness": 7,
+    "polish": 8
+   },
+   "qwen4_defects": [
+    "Three feature SVGs use the invalid attribute height=\"auto\"; Chrome logs a console error for each.",
+    "Scroll-reveal content starts at opacity:0 and only appears through IntersectionObserver JS; no no-JS or reduced-motion fallback.",
+    "In annual mode every plan, including the $0 Starter, shows '/ user / month, billed annually'."
+   ],
+   "qwen4_total": 41,
+   "opus": {
+    "visual": 8,
+    "responsive": 8,
+    "completeness": 10,
+    "correctness": 8,
+    "polish": 7
+   },
+   "opus_defects": [
+    "The 'Save 20%' tag is wrong: annual prices are 12->10 (16.7%) and 28->23 (17.9%).",
+    "FAQ buttons have no aria-expanded/aria-controls; the pricing switch is a div with role=switch, not a button.",
+    "'Sign in', 'Docs' and the logo use href=\"#\"; the phone mock stacks to one very tall column under 430 px."
+   ],
+   "opus_total": 41,
+   "winner": "opus",
+   "reason_blind": "Near-equal pages with every required section present and working in both; B wins narrowly because A breaks the 'no console errors' rule with three svg height=\"auto\" illustrations, while B's code is error-free. A has the better accessibility and motion polish, so the margin is small."
+  },
+  {
+   "page": "analytics_dashboard",
+   "label_A": "opus48-cli-high",
+   "label_B": "qwen4-sglang-nvfp4-dflash2",
+   "opus": {
+    "visual": 8,
+    "responsive": 6,
+    "completeness": 10,
+    "correctness": 7,
+    "polish": 8
+   },
+   "opus_defects": [
+    "The category bar chart clips its longest label ('Home & Garden' renders as 'lome & Garden').",
+    "The revenue chart is a fixed viewBox scaled to container width; at 390 px the axis labels shrink to about 4-5 px.",
+    "Sidebar nav items are not keyboard focusable; the theme choice is not persisted."
+   ],
+   "opus_total": 39,
+   "qwen4": {
+    "visual": 7,
+    "responsive": 8,
+    "completeness": 9,
+    "correctness": 8,
+    "polish": 7
+   },
+   "qwen4_defects": [
+    "Sidebar links have no text-decoration:none, so every nav item is underlined.",
+    "The Conversion Rate sparkline plots the visitors series; there is no category filter.",
+    "The bar chart has no hover tooltip and sortable headers are not keyboard accessible."
+   ],
+   "qwen4_total": 39,
+   "winner": "opus",
+   "reason_blind": "A is the richer, more finished desktop dashboard: KPI icons, a dual-series chart with crosshair tooltip, animated bars with tooltips, 34 rows with search plus status and category filters, a filtered total and an empty state. B has the better phone behaviour but shows underlined sidebar links and has fewer filters; a narrow call."
+  },
+  {
+   "page": "kanban",
+   "label_A": "opus48-cli-high",
+   "label_B": "qwen4-sglang-nvfp4-dflash2",
+   "opus": {
+    "visual": 7,
+    "responsive": 6,
+    "completeness": 9,
+    "correctness": 8,
+    "polish": 7
+   },
+   "opus_defects": [
+    "No touch drag: only HTML5 drag events, so on a phone cards move only through the Column select in the edit modal.",
+    "Edit/delete buttons sit in a footer that is invisible until hover but still takes space; on touch the modal has no Delete button.",
+    "No insertion indicator while dragging; the count badge shows the total during search."
+   ],
+   "opus_total": 37,
+   "qwen4": {
+    "visual": 2,
+    "responsive": 2,
+    "completeness": 2,
+    "correctness": 1,
+    "polish": 3
+   },
+   "qwen4_defects": [
+    "Fatal boot error: '(c.labelIds||[]).forEach is not a function'; no columns or cards appear.",
+    "The broken seed is saved to localStorage before render, so the crash repeats on every reload.",
+    "Because of the crash none of the required features can be reached, although code for them exists."
+   ],
+   "qwen4_total": 10,
+   "winner": "opus",
+   "reason_blind": "B crashes on first load: the seed data passes strings as labels and makeCard calls forEach on a string, which throws a TypeError, so the board renders empty. A renders and implements add/edit/delete, drag and drop with reordering, labels, search, counts and localStorage with fallback."
+  },
+  {
+   "page": "snake_game",
+   "label_A": "opus48-cli-high",
+   "label_B": "qwen4-sglang-nvfp4-dflash2",
+   "opus": {
+    "visual": 7,
+    "responsive": 7,
+    "completeness": 9,
+    "correctness": 7,
+    "polish": 6
+   },
+   "opus_defects": [
+    "Game over cannot be restarted from the keyboard.",
+    "No input buffer: the first of two quick turns within one tick is dropped; the tail snaps cell to cell.",
+    "Particle motion advances per frame, not per dt; localStorage is used without try/catch."
+   ],
+   "opus_total": 36,
+   "qwen4": {
+    "visual": 8,
+    "responsive": 8,
+    "completeness": 10,
+    "correctness": 9,
+    "polish": 9
+   },
+   "qwen4_defects": [
+    "The stage is capped at 440 px while the header spans 500 px, so edges do not line up on desktop.",
+    "The pause button label never changes to a resume state.",
+    "The board-full win branch skips the best-score save."
+   ],
+   "qwen4_total": 44,
+   "winner": "qwen4",
+   "reason_blind": "B has a 3-deep direction queue, delta-time particles with a ring burst, death shake, pause on tab hide, guarded localStorage, a board-full win state and keyboard restart; A implements the same core game more thinly, with frame-rate-dependent particles and no input buffering."
+  },
+  {
+   "page": "solar_system",
+   "label_A": "opus48-cli-high",
+   "label_B": "qwen4-sglang-nvfp4-dflash2",
+   "opus": {
+    "visual": 8,
+    "responsive": 8,
+    "completeness": 10,
+    "correctness": 7,
+    "polish": 8
+   },
+   "opus_defects": [
+    "After a pinch the remaining finger's next move makes the view jump.",
+    "Lifting the fingers after a pinch is treated as a tap and selects a random planet or closes the card.",
+    "Fast wheel zoom drifts off the cursor; resize does not refit."
+   ],
+   "opus_total": 41,
+   "qwen4": {
+    "visual": 8,
+    "responsive": 8,
+    "completeness": 10,
+    "correctness": 8,
+    "polish": 8
+   },
+   "qwen4_defects": [
+    "No pan: zoom is always about the screen centre, so at 4x the outer planets cannot be reached.",
+    "On desktop the card is hover-only and its close button is effectively unreachable with a mouse.",
+    "Only Saturn gets a ring; orbital speeds are compressed rather than true relative rates."
+   ],
+   "qwen4_total": 42,
+   "winner": "qwen4",
+   "reason_blind": "Close call: both implement every required feature, and A adds drag-pan, reset, labels and orbit highlighting. B wins narrowly because its touch and pinch handling is clean, its fact card follows the planet and it has ARIA state on pause, while A's pointer code glitches after every pinch."
+  },
+  {
+   "page": "pricing_calculator",
+   "label_A": "qwen4-sglang-nvfp4-dflash2",
+   "label_B": "opus48-cli-high",
+   "qwen4": {
+    "visual": 8,
+    "responsive": 8,
+    "completeness": 10,
+    "correctness": 8,
+    "polish": 8
+   },
+   "qwen4_defects": [
+    "While typing in a number box the model and the display clamp to different maxima until blur.",
+    "Copy has no fallback when the clipboard API rejects.",
+    "Growth rate is a slider only; large y-axis labels can clip."
+   ],
+   "qwen4_total": 42,
+   "opus": {
+    "visual": 8,
+    "responsive": 8,
+    "completeness": 8,
+    "correctness": 9,
+    "polish": 7
+   },
+   "opus_defects": [
+    "Missing required number inputs for instances, hours, storage and bandwidth.",
+    "The bar transition is dead code; the '$X / year' line ignores the growth rate.",
+    "Emoji used as section icons; growth input range is not enforced in JS."
+   ],
+   "opus_total": 40,
+   "winner": "qwen4",
+   "reason_blind": "A pairs every slider with a synced number input as the prompt asks, and adds monthly and year-1 stat tiles and a legend with percent and dollar values. B's four resource controls are sliders only, so exact or out-of-range values cannot be typed."
+  },
+  {
+   "page": "portfolio",
+   "label_A": "qwen4-sglang-nvfp4-dflash2",
+   "label_B": "opus48-cli-high",
+   "qwen4": {
+    "visual": 5,
+    "responsive": 6,
+    "completeness": 8,
+    "correctness": 5,
+    "polish": 6
+   },
+   "qwen4_defects": [
+    "Hero animated typography is broken: rotating words are absolutely positioned inside a zero-height box under overflow:hidden.",
+    "No mobile navigation below 640px.",
+    "Modal has no focus trap; only three testimonials."
+   ],
+   "qwen4_total": 30,
+   "opus": {
+    "visual": 8,
+    "responsive": 7,
+    "completeness": 10,
+    "correctness": 9,
+    "polish": 8
+   },
+   "opus_defects": [
+    "Footer social links are placeholders.",
+    "No prefers-reduced-motion handling; inactive carousel dots are nearly invisible.",
+    "On phone the hero illustration pushes the headline to the bottom of the first viewport."
+   ],
+   "opus_total": 42,
+   "winner": "opus",
+   "reason_blind": "B's hero works (staggered word-rise plus shimmering gradient words, SVG portrait, floating chips) and every required section is implemented with sound logic. A's headline feature is broken: the rotating hero words are clipped to slivers and the desktop first viewport shows an empty hero."
+  },
+  {
+   "page": "markdown_editor",
+   "label_A": "opus48-cli-high",
+   "label_B": "qwen4-sglang-nvfp4-dflash2",
+   "opus": {
+    "visual": 3,
+    "responsive": 5,
+    "completeness": 9,
+    "correctness": 5,
+    "polish": 5
+   },
+   "opus_defects": [
+    "Invalid CSS colour tokens (#1b2votre, #3a4straight) drop the background to white, leaving pale text on white.",
+    "The Image toolbar button inserts a fake remote URL; the Tab key handler does not re-render the preview.",
+    "On phone the toolbar wraps to three rows."
+   ],
+   "opus_total": 27,
+   "qwen4": {
+    "visual": 8,
+    "responsive": 8,
+    "completeness": 9,
+    "correctness": 8,
+    "polish": 8
+   },
+   "qwen4_defects": [
+    "List parsing is flat-item based: a blank line between items splits the list.",
+    "On phone the split pane is replaced by Write/Preview tabs, so no simultaneous preview.",
+    "Only one heading button; no escaped-pipe handling in tables."
+   ],
+   "qwen4_total": 41,
+   "winner": "qwen4",
+   "reason_blind": "A's body background declaration contains an invalid colour (#1b2votre), so the whole background is dropped and the dark-theme text sits on white: a near-unreadable editor with bold text invisible. B renders cleanly with a dark editor and paper preview, SVG toolbar icons, pointer-capture divider, scroll sync and mobile Write/Preview tabs."
+  },
+  {
+   "page": "weather_app",
+   "label_A": "opus48-cli-high",
+   "label_B": "qwen4-sglang-nvfp4-dflash2",
+   "opus": {
+    "visual": 7,
+    "responsive": 7,
+    "completeness": 8,
+    "correctness": 7,
+    "polish": 6
+   },
+   "opus_defects": [
+    "City switcher is only the search dropdown.",
+    "Daily conditions are random regardless of temperature (snow can appear for Dubai); a stray junk string is left in the illustration code.",
+    "Cloud animation overrides the second cloud's transform; the hourly curve is a coarse 8-point polyline."
+   ],
+   "opus_total": 35,
+   "qwen4": {
+    "visual": 9,
+    "responsive": 8,
+    "completeness": 10,
+    "correctness": 8,
+    "polish": 9
+   },
+   "qwen4_defects": [
+    "Sun-based illustrations ignore time of day.",
+    "Daily 'Today' high and low can disagree with the hourly series.",
+    "Temperatures depend on the real clock, so the view is not reproducible."
+   ],
+   "qwen4_total": 44,
+   "winner": "qwen4",
+   "reason_blind": "B has a visible city list with live filter and per-city temperatures, a smooth 24-point hourly curve with gridlines and a pulsing 'Now' marker, real local-time day/night skies, and richer illustrations. A works, but its only city switcher is a search dropdown, its hourly chart is 8 straight-line points, and its 7-day conditions are random enough to put snow in hot cities."
+  },
+  {
+   "page": "pomodoro",
+   "label_A": "qwen4-sglang-nvfp4-dflash2",
+   "label_B": "opus48-cli-high",
+   "qwen4": {
+    "visual": 8,
+    "responsive": 7,
+    "completeness": 9,
+    "correctness": 5,
+    "polish": 7
+   },
+   "qwen4_defects": [
+    "Typing 'h' in the task input opens the help overlay and blocks the character.",
+    "'Focus time' is recomputed from the current work length, so changing it rewrites past minutes.",
+    "Space shortcut may toggle twice when a button has focus."
+   ],
+   "qwen4_total": 36,
+   "opus": {
+    "visual": 7,
+    "responsive": 6,
+    "completeness": 9,
+    "correctness": 6,
+    "polish": 7
+   },
+   "opus_defects": [
+    "The empty toast is always partly visible at the bottom centre.",
+    "Session label sticks at 'Session 4 of 4' after the first cycle.",
+    "Ring moves in 1-second jumps; changing a setting while paused resets the remaining time."
+   ],
+   "opus_total": 35,
+   "winner": "opus",
+   "reason_blind": "Both implement every required feature, but A's global keydown handler intercepts the letter 'h' while typing in the task input, so task names containing 'h' cannot be typed. B's defects are cosmetic, so it wins narrowly despite A's smoother ring and cleaner layout."
+  },
+  {
+   "page": "data_story",
+   "label_A": "opus48-cli-high",
+   "label_B": "qwen4-sglang-nvfp4-dflash2",
+   "opus": {
+    "visual": 7,
+    "responsive": 7,
+    "completeness": 7,
+    "correctness": 8,
+    "polish": 6
+   },
+   "opus_defects": [
+    "Visuals do not change as the reader scrolls: reveal-on-scroll rather than scrollytelling.",
+    "Histogram data contradicts its own 'median' annotation.",
+    "Only four charts across six sections and thin copy."
+   ],
+   "opus_total": 35,
+   "qwen4": {
+    "visual": 8,
+    "responsive": 7,
+    "completeness": 9,
+    "correctness": 6,
+    "polish": 8
+   },
+   "qwen4_defects": [
+    "Map 'core' state draws nothing and 'expand' draws only two lines.",
+    "Moving vehicles use animateMotion on polyline elements, which is invalid, so the dots likely do not travel.",
+    "Highlight band strokes are stretched; one heading mislabels walk plus cycle."
+   ],
+   "qwen4_total": 38,
+   "winner": "qwen4",
+   "reason_blind": "B is true scrollytelling: sticky graphics with 3-4 scroll steps per chart that change state, a fifth chart, count-up and reduced-motion support. A's charts only play a one-shot entrance animation per section, though A's code is cleaner; B wins despite real map bugs."
+  },
+  {
+   "page": "checkout_flow",
+   "label_A": "opus48-cli-high",
+   "label_B": "qwen4-sglang-nvfp4-dflash2",
+   "opus": {
+    "visual": 8,
+    "responsive": 7,
+    "completeness": 9,
+    "correctness": 8,
+    "polish": 7
+   },
+   "opus_defects": [
+    "Card preview number overflows and is clipped at 390px.",
+    "Continue with an empty cart silently does nothing.",
+    "Card number capped at 16 digits with fixed grouping; caret jumps when editing mid-number."
+   ],
+   "opus_total": 39,
+   "qwen4": {
+    "visual": 6,
+    "responsive": 6,
+    "completeness": 5,
+    "correctness": 2,
+    "polish": 5
+   },
+   "qwen4_defects": [
+    "No way to advance from the cart: the flow is dead at step 1.",
+    "Promo input is unstyled on the dark theme.",
+    "Step indicator has only three steps; confirmation injects address values via innerHTML without escaping."
+   ],
+   "qwen4_total": 24,
+   "winner": "opus",
+   "reason_blind": "B's cart panel has no Continue/Next button and the step indicator is not clickable, so the user can never leave step 1; shipping, payment and confirmation are unreachable. A implements the whole flow end to end with working Luhn, formatting, live preview, inline validation and preserved data."
+  }
+ ]
+}
