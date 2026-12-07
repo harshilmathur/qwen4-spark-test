@@ -59,7 +59,6 @@ depth. The jobs did not stretch Opus 4.8.
 Twelve web pages, one request per page, first answer is final (no agent, no second try). Qwen4 with
 thinking on against Opus 4.8. DeepSeek was not in this test. Opus 4.8 ran through the Claude Code CLI
 with tools off, a one-line system prompt and effort high; Qwen4 ran through its OpenAI-compatible API.
-Both had a limit of 32,000 output tokens.
 
 | | Opus 4.8 | Qwen4-35B-A3B |
 |---|---|---|
