@@ -1,0 +1,17 @@
+logsummary.py blows up on last night's log, traceback below. Can you fix it so it gets through the whole of app.log (the other nodes write logs of the same shape, so it has to work for those too)? Also the error count has looked too low to me for a while, even on days when the script ran fine, so please check that as well.
+
+$ python3 logsummary.py app.log
+Traceback (most recent call last):
+  File "/home/dev/ops-tools/logsummary.py", line 100, in <module>
+    sys.exit(main())
+  File "/home/dev/ops-tools/logsummary.py", line 90, in main
+    summary = summarise(args.logfile)
+  File "/home/dev/ops-tools/logsummary.py", line 43, in summarise
+    entry = parse_line(raw)
+  File "/home/dev/ops-tools/logsummary.py", line 25, in parse_line
+    "ts": datetime.strptime(ts_text, TS_FORMAT),
+  File "/usr/lib/python3.13/_strptime.py", line 789, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+  File "/usr/lib/python3.13/_strptime.py", line 555, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data '2026-11-03 00:00:01' does not match format '%Y-%m-%dT%H:%M:%S%z'

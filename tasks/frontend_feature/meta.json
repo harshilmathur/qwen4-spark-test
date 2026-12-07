@@ -1,0 +1,1 @@
+{"id": "frontend_feature", "kind": "frontend", "summary": "Add search, category filter, price sort and a remembered dark-mode toggle to a static product list page (no build step)."}

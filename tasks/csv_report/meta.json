@@ -1,0 +1,1 @@
+{"id": "csv_report", "kind": "data", "summary": "Write report.py that reads a messy 400-row sales.csv (blank rows, refunds, mixed-case padded product names) and writes report.md with total revenue, revenue per month and the top 5 products."}

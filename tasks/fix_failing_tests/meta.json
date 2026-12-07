@@ -1,0 +1,1 @@
+{"id": "fix_failing_tests", "kind": "bugfix", "summary": "Small billing package with 4 red unittest tests caused by 3 real bugs in 2 source files (half-even rounding, off-by-one in an inclusive date range, mutable default argument); make the tests green without editing them."}

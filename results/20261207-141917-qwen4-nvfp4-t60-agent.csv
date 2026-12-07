@@ -1,0 +1,5 @@
+ts,arm,model,served,endpoint,token_source,task,repeat,passed,checks_ok,checks_n,failed_checks,status,subtype,wall_s,turns,tool_calls,in_tokens,out_tokens,cost_usd,denials,notes
+2026-12-07T14:33:57+00:00,qwen4-nvfp4-t60,qwen4-35b-a3b-nvfp4,qwen4-35b-a3b-nvfp4,http://spark-a:8888,usage,refactor_split,0,1,8,8,,ok,success,879.9,17,16,489915,37610,3.218753,0,
+2026-12-07T15:19:17+00:00,qwen4-nvfp4-t60,qwen4-35b-a3b-nvfp4,qwen4-35b-a3b-nvfp4,http://spark-a:8888,usage,bash_to_python,0,1,8,8,,timeout,,3599.9,,38,0,,,0,
+2026-12-07T15:33:57+00:00,qwen4-nvfp4-t60,qwen4-35b-a3b-nvfp4,qwen4-35b-a3b-nvfp4,http://spark-a:8888,usage,bash_to_python,1,1,8,8,,timeout,,3599.9,,36,0,,,0,
+2026-12-07T15:41:30+00:00,qwen4-nvfp4-t60,qwen4-35b-a3b-nvfp4,qwen4-35b-a3b-nvfp4,http://spark-a:8888,usage,refactor_split,1,1,8,8,,ok,success,1332.7,20,19,691339,51248,4.519591,0,

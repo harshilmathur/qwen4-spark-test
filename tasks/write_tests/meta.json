@@ -1,0 +1,1 @@
+{"id": "write_tests", "kind": "tests", "summary": "Write a unittest file for a correct pricing module; the check runs it on the real module (must pass) and on 5 mutants (must fail on 4+). check.py reads seed/pricing.py."}

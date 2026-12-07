@@ -1,0 +1,1 @@
+{"id": "refactor_split", "kind": "refactor", "summary": "Split a 350-line stock-report script into a package without changing its output byte for byte, and add a --json flag. check.py uses seed/inventory.py as the oracle."}

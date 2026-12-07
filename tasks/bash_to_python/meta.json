@@ -1,0 +1,1 @@
+{"id": "bash_to_python", "kind": "script", "summary": "Port a bash backup script (dated tar.gz, retention of newest N, ignore file, log line) to Python with the same arguments and behaviour, plus --dry-run."}

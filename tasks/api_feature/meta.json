@@ -1,0 +1,1 @@
+{"id": "api_feature", "kind": "feature", "summary": "Existing http.server JSON books API (list, get, create): add page/per_page pagination and a case-insensitive author filter to the list endpoint plus a DELETE endpoint, without breaking current behaviour."}

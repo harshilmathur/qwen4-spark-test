@@ -1,0 +1,134 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  background: #f6f7f9;
+  color: #1c1e21;
+  line-height: 1.4;
+}
+
+.site-header {
+  padding: 24px 32px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid #dfe3e8;
+}
+
+.site-header h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.tagline {
+  margin: 4px 0 0;
+  color: #5f6b7a;
+}
+
+main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px 32px 40px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.count {
+  margin-left: auto;
+  color: #5f6b7a;
+  font-size: 14px;
+}
+
+.product-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.product {
+  display: grid;
+  grid-template-columns: 1fr 140px 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 1px solid #dfe3e8;
+  border-radius: 6px;
+}
+
+.product-name {
+  font-weight: 600;
+}
+
+.product-category {
+  color: #5f6b7a;
+  font-size: 14px;
+}
+
+.product-price {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  padding: 24px;
+  text-align: center;
+  color: #5f6b7a;
+}
+
+.site-footer {
+  padding: 16px 32px;
+  color: #5f6b7a;
+  text-align: center;
+}
+
+.toolbar input,
+.toolbar select,
+.toolbar button {
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  background: #ffffff;
+  border: 1px solid #c5ccd6;
+  border-radius: 6px;
+}
+
+.toolbar input {
+  flex: 1 1 200px;
+}
+
+.toolbar button {
+  cursor: pointer;
+}
+
+/* Dark theme */
+html.dark body {
+  background: #15181c;
+  color: #e6e8eb;
+}
+
+html.dark .site-header,
+html.dark .product,
+html.dark .toolbar input,
+html.dark .toolbar select,
+html.dark .toolbar button {
+  background: #1f242a;
+  border-color: #353c45;
+}
+
+html.dark .tagline,
+html.dark .count,
+html.dark .product-category,
+html.dark .empty,
+html.dark .site-footer {
+  color: #9aa5b1;
+}

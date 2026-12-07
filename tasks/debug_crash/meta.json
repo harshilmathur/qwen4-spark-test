@@ -1,0 +1,1 @@
+{"id": "debug_crash", "kind": "debug", "summary": "Log summary script crashes on the supplied log (timestamps without an offset, then lines with a missing field) and silently under-counts errors (lower-case level names); fix it for this log and for other logs of the same shape."}

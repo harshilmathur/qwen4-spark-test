@@ -1,0 +1,3 @@
+ts,arm,model,served,endpoint,token_source,task,repeat,passed,checks_ok,checks_n,failed_checks,status,subtype,wall_s,turns,tool_calls,in_tokens,out_tokens,cost_usd,denials,notes
+2026-12-07T12:32:03+00:00,dsv41-t60,deepseek-v4.1-flash,deepseek-v4.1-flash,http://spark-a:8888,usage,bash_to_python,0,1,8,8,,ok,success,1377.6,26,25,614722,37899,4.021085,0,
+2026-12-07T13:09:06+00:00,dsv41-t60,deepseek-v4.1-flash,deepseek-v4.1-flash,http://spark-a:8888,usage,bash_to_python,1,1,8,8,,timeout,,3600.0,,53,0,,,0,

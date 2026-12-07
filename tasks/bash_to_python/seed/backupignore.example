@@ -1,0 +1,12 @@
+# Copy this file to .backupignore in the folder that you back up.
+# One pattern per line. A pattern matches a file or folder name at any depth.
+
+# dependencies and build output
+node_modules
+__pycache__
+dist
+
+# logs and local settings
+*.log
+.env
+.DS_Store

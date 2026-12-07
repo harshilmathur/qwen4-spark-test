@@ -1,0 +1,21 @@
+ts,arm,model,served,endpoint,token_source,task,repeat,passed,checks_ok,checks_n,failed_checks,status,subtype,wall_s,turns,tool_calls,in_tokens,out_tokens,cost_usd,denials,notes
+2026-12-06T18:42:36+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,csv_report,0,1,7,7,,ok,success,54.6,7,6,140997,3537,0.29082975,0,
+2026-12-06T18:43:24+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,api_feature,0,1,7,7,,ok,success,102.7,15,14,331529,8875,0.585109,0,"optional bad_paging_values_handled=True (statuses [400, 400])"
+2026-12-06T18:44:10+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,debug_crash,0,1,7,7,,ok,success,94.4,10,9,231062,6728,0.44393674999999994,0,
+2026-12-06T18:44:11+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,fix_failing_tests,0,1,6,6,,ok,success,47.4,12,11,259392,2791,0.34456074999999997,0,
+2026-12-06T18:44:42+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,notes_cli,0,1,9,9,,ok,success,30.5,3,2,56167,2686,0.21044025,0,
+2026-12-06T18:45:02+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,frontend_feature,0,1,8,8,,ok,success,48.8,9,8,145716,3912,0.30856124999999995,0,
+2026-12-06T18:46:00+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,sqlite_tags,0,1,7,7,,ok,success,58.0,11,10,214072,5012,0.3772007500000001,0,
+2026-12-06T18:47:51+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,write_tests,0,1,10,10,,ok,success,110.9,8,7,178444,10178,0.5204945,0,"essential: test_file_exists, tests_pass_on_correct_module, enough_tests, module_not_changed, mutants_killed_4_of_5; the mutant_* entries are informative only; 54 tests; mutants killed: 5 of 5"
+2026-12-06T18:48:52+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,refactor_split,0,1,8,8,,ok,success,249.9,15,14,544094,20402,1.05463925,0,
+2026-12-06T18:49:20+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,bash_to_python,0,1,8,8,,ok,success,459.4,15,14,501766,34546,1.43962375,0,
+2026-12-06T18:49:59+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,api_feature,1,1,7,7,,ok,success,127.7,15,14,341767,10741,0.6500857499999999,0,"optional bad_paging_values_handled=True (statuses [400, 400])"
+2026-12-06T18:50:33+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,csv_report,1,1,7,7,,ok,success,72.8,13,12,283748,5356,0.42233324999999994,0,
+2026-12-06T18:51:10+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,fix_failing_tests,1,1,6,6,,ok,success,36.3,14,13,150301,3023,0.299341,0,
+2026-12-06T18:51:46+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,debug_crash,1,1,7,7,,ok,success,106.4,13,12,377595,8028,0.625388,0,
+2026-12-06T18:51:59+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,frontend_feature,1,1,8,8,,ok,success,45.6,10,9,167631,3537,0.308629,0,
+2026-12-06T18:52:15+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,notes_cli,1,1,9,9,,ok,success,28.6,3,2,56213,2551,0.20714,0,
+2026-12-06T18:53:23+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,sqlite_tags,1,1,7,7,,ok,success,68.2,13,12,200086,5974,0.39923975,0,
+2026-12-06T18:55:34+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,refactor_split,1,1,8,8,,ok,success,214.7,16,15,569021,18536,1.0131305,0,
+2026-12-06T18:55:42+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,write_tests,1,1,10,10,,ok,success,138.6,8,7,190155,11893,0.584842,0,"essential: test_file_exists, tests_pass_on_correct_module, enough_tests, module_not_changed, mutants_killed_4_of_5; the mutant_* entries are informative only; 48 tests; mutants killed: 5 of 5"
+2026-12-06T18:57:44+00:00,opus48,claude-opus-4-8,claude-opus-4-8,anthropic,usage,bash_to_python,1,1,8,8,,ok,success,531.6,17,16,606948,40142,1.6623144999999997,0,

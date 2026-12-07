@@ -1,0 +1,1 @@
+{"id": "sqlite_tags", "kind": "feature", "summary": "Add many-to-many tags to a small sqlite3 notes service, with an in-place migration of databases made by the old version, three named functions and a `tag` CLI sub-command."}

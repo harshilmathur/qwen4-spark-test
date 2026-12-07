@@ -1,0 +1,1 @@
+{"id": "notes_cli", "kind": "script", "summary": "From scratch: a one-file command-line notes tool (add with tags, list with tag filter, search, done, delete) that persists to a JSON file in the current directory."}

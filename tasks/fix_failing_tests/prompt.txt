@@ -1,0 +1,1 @@
+The tests went red after I merged the billing branch yesterday (run `python3 -m unittest` in the repo root). Can you get them green again? The tests are right, so fix the code and leave the tests folder alone.
